@@ -7,7 +7,8 @@ docs/qa/artefactos/
 exports/*.json
 !exports/.gitkeep
 # Recolha: a cache HTML (553 MB) é regenerável com audit/scripts/crawl.py e não é precisa para a demo.
-# As fotografias originais (audit/media/products) ESTÃO no repositório: o importador usa-as.
+# As fotografias do cliente (audit/media/biblioteca) ESTÃO no repositório: `wp cdf media` importa-as.
+# As da loja antiga (audit/media/products) foram retiradas em 26/11/2026 (continuam no histórico do git).
 audit/cache/
 .DS_Store
 exports/*.sql

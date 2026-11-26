@@ -1,0 +1,267 @@
+codigo,cor
+COR001,Branco
+COR002,Branco óptico
+COR003,Branco natural
+COR004,Branco cru
+COR005,Marfim
+COR006,Creme
+COR007,Bege
+COR008,Bege areia
+COR009,Areia clara
+COR010,Areia escura
+COR011,Bege camelo
+COR012,Camelo
+COR013,Camelo escuro
+COR014,Bege amêndoa
+COR015,Bege natural
+COR016,Bege caqui
+COR017,Bege urbano
+COR018,Bege taupe
+COR019,Areia molhada
+COR020,Castanho
+COR021,Castanho claro
+COR022,Castanho escuro
+COR023,Castanho chocolate
+COR024,Chocolate escuro
+COR025,Castanho camel
+COR026,Castanho tabaco
+COR027,Castanho nogueira
+COR028,Castanho siena
+COR029,Castanho terra
+COR030,Terracota
+COR031,Tijolo
+COR032,Tijolo queimado
+COR033,Preto
+COR034,Preto intenso
+COR035,Preto lavado
+COR036,Cinzento claro
+COR037,Cinzento
+COR038,Cinzento médio
+COR039,Cinzento escuro
+COR040,Cinzento carvão
+COR041,Cinzento grafite
+COR042,Cinzento antracite
+COR043,Cinzento cimento
+COR044,Cinzento fumo
+COR045,Cinzento prata
+COR046,Cinzento pérola
+COR047,Cinzento aço
+COR048,Cinzento ardósia
+COR049,Cinzento pedra
+COR050,Cinzento Oxford
+COR051,Cinzento mesclado
+COR052,Cinzento claro mesclado
+COR053,Cinzento escuro mesclado
+COR054,Cinzento vigoré
+COR055,Cinzento marengo
+COR056,Cinzento grafite mesclado
+COR057,Amarelo
+COR058,Amarelo claro
+COR059,Amarelo pálido
+COR060,Amarelo limão
+COR061,Amarelo girassol
+COR062,Amarelo mostarda
+COR063,Amarelo dourado
+COR064,Amarelo açafrão
+COR065,Amarelo cúrcuma
+COR066,Amarelo canário
+COR067,Amarelo fluorescente
+COR068,Amarelo alta visibilidade
+COR069,Laranja
+COR070,Laranja claro
+COR071,Laranja escuro
+COR072,Laranja tangerina
+COR073,Laranja festa
+COR074,Laranja queimado
+COR075,Laranja paprika
+COR076,Laranja fluorescente
+COR077,Laranja alta visibilidade
+COR078,Pêssego
+COR079,Damasco
+COR080,Coral
+COR081,Coral claro
+COR082,Salmão
+COR083,Vermelho
+COR084,Vermelho vivo
+COR085,Vermelho escuro
+COR086,Vermelho fogo
+COR087,Vermelho cereja
+COR088,Vermelho loto
+COR089,Vermelho cardinal
+COR090,Vermelho carmim
+COR091,Vermelho papoila
+COR092,Vermelho rubi
+COR093,Vermelho framboesa
+COR094,Vermelho grená
+COR095,Bordô
+COR096,Vinho
+COR097,Vinho escuro
+COR098,Granate
+COR099,Granate mogno
+COR100,Rosa
+COR101,Rosa claro
+COR102,Rosa pastel
+COR103,Rosa pálido
+COR104,Rosa antigo
+COR105,Rosa bebé
+COR106,Rosa pétala
+COR107,Rosa azaleia
+COR108,Rosa coral
+COR109,Rosa magenta
+COR110,Fúcsia
+COR111,Rosa choque
+COR112,Rosa framboesa
+COR113,Rosa sorbet
+COR114,Rosa fluorescente
+COR115,Roxo
+COR116,Roxo escuro
+COR117,Roxo profundo
+COR118,Violeta
+COR119,Violeta claro
+COR120,Lilás
+COR121,Lilás claro
+COR122,Lilás pastel
+COR123,Ameixa
+COR124,Ameixa escura
+COR125,Uva
+COR126,Violeta uva
+COR127,Violeta berinjela
+COR128,Azul
+COR129,Azul claro
+COR130,Azul céu
+COR131,Azul celeste
+COR132,Azul bebé
+COR133,Azul pastel
+COR134,Azul gelo
+COR135,Azul delfim
+COR136,Azul tropical
+COR137,Azul turquesa
+COR138,Turquesa claro
+COR139,Azul aqua
+COR140,Azul atol
+COR141,Azul adriático
+COR142,Azul pacífico
+COR143,Azul petróleo
+COR144,Azul pavão
+COR145,Azul aço
+COR146,Azul cidade
+COR147,Azul azulado
+COR148,Azul azur
+COR149,Azul royal
+COR150,Azul real
+COR151,Azul cobalto
+COR152,Azul safira
+COR153,Azul elétrico
+COR154,Azul flash
+COR155,Azul intenso
+COR156,Azul profundo
+COR157,Azul escuro
+COR158,Azul índigo
+COR159,Azul denim
+COR160,Azul ganga
+COR161,Azul marinho
+COR162,Azul marinho escuro
+COR163,Azul marinho noite
+COR164,Azul marinho oceano
+COR165,Azul marinho Orion
+COR166,Azul marinho francês
+COR167,Azul marinho desportivo
+COR168,Verde
+COR169,Verde claro
+COR170,Verde escuro
+COR171,Verde maçã
+COR172,Verde primavera
+COR173,Verde lima
+COR174,Verde pistácio
+COR175,Verde menta
+COR176,Verde gelo
+COR177,Verde celadon
+COR178,Verde jade
+COR179,Verde esmeralda
+COR180,Verde kelly
+COR181,Verde irlandês
+COR182,Verde relva
+COR183,Verde campo
+COR184,Verde floresta
+COR185,Verde amazonas
+COR186,Verde tropical
+COR187,Verde lagoa
+COR188,Verde mar
+COR189,Verde pavão
+COR190,Verde garrafa
+COR191,Verde pinheiro
+COR192,Verde musgo
+COR193,Verde oliva
+COR194,Verde oliva claro
+COR195,Verde militar
+COR196,Verde caqui
+COR197,Verde caçador
+COR198,Verde sálvia
+COR199,Verde cirúrgico
+COR200,Verde caper
+COR201,Verde amêndoa
+COR202,Verde fluorescente
+COR203,Verde néon
+COR204,Verde garrafa escuro
+COR205,Verde militar escuro
+COR206,Verde oliva escuro
+COR207,Verde mesclado
+COR208,Azul mesclado
+COR209,Azul marinho mesclado
+COR210,Azul royal mesclado
+COR211,Azul claro mesclado
+COR212,Preto mesclado
+COR213,Branco mesclado
+COR214,Castanho mesclado
+COR215,Bege mesclado
+COR216,Rosa mesclado
+COR217,Vermelho mesclado
+COR218,Bordô mesclado
+COR219,Verde oliva mesclado
+COR220,Cinzento lua
+COR221,Cinzento lua mesclado
+COR222,Cinzento vulcânico
+COR223,Cinzento vulcânico mesclado
+COR224,Azul fluorescente
+COR225,Multicolor
+BIC001,Branco / Preto
+BIC002,Branco / Azul
+BIC003,Branco / Azul-marinho
+BIC004,Branco / Vermelho
+BIC005,Branco / Verde
+BIC006,Branco / Cinzento
+BIC007,Preto / Cinzento
+BIC008,Preto / Vermelho
+BIC009,Preto / Amarelo
+BIC010,Preto / Laranja
+BIC011,Preto / Verde
+BIC012,Preto / Azul
+BIC013,Azul / Branco
+BIC014,Azul / Vermelho
+BIC015,Azul / Amarelo
+BIC016,Azul / Laranja
+BIC017,Azul-marinho / Branco
+BIC018,Azul-marinho / Vermelho
+BIC019,Azul-marinho / Amarelo
+BIC020,Azul-marinho / Laranja
+BIC021,Azul-marinho / Verde
+BIC022,Azul-marinho / Cinzento
+BIC023,Azul-royal / Branco
+BIC024,Azul-royal / Preto
+BIC025,Verde / Branco
+BIC026,Verde / Preto
+BIC027,Verde / Amarelo
+BIC028,Verde / Bege
+BIC029,Vermelho / Branco
+BIC030,Vermelho / Preto
+BIC031,Vermelho / Azul-marinho
+BIC032,Cinzento / Preto
+BIC033,Cinzento / Azul-marinho
+BIC034,Cinzento / Vermelho
+BIC035,Amarelo fluorescente / Azul-marinho
+BIC036,Laranja fluorescente / Azul-marinho
+BIC037,Amarelo fluorescente / Preto
+BIC038,Laranja fluorescente / Preto
+BIC039,Verde fluorescente / Preto
+BIC040,Branco / Laranja fluorescente
+BIC041,Branco / Amarelo fluorescente

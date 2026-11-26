@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { credentials, mailpitMessages } from '../helpers.mjs';
 
 async function addSimple(page, qty = 2) {
-  await page.goto('/produto/bermuda-de-tecido-elastico-bidireccional-por-construcao/');
+  await page.goto('/produto/bermuda-de-teste/');
   await page.locator('input.qty').fill(String(qty));
   await page.locator('.single_add_to_cart_button').click();
   await expect(page.locator('.woocommerce-message')).toBeVisible();

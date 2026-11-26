@@ -74,7 +74,7 @@ class CDF_Pages {
 	}
 
 	/**
-	 * Imagem importada (pela fotografia original da loja antiga). Sem imagem → sem bloco.
+	 * Imagem da biblioteca (fotografias do cliente em media/biblioteca, pelo nome do ficheiro). Sem imagem → sem bloco.
 	 */
 	private function img( string $source_file, string $alt, string $caption = '', string $href = '', string $class = '', bool $editorial = true ): string {
 		$id = $editorial ? $this->editorial( $source_file ) : $this->attachment( $source_file );
@@ -315,15 +315,22 @@ class CDF_Pages {
 	 */
 	private function category_images() {
 		$map = array(
-			'n:vestuario'                => 'vista_1328_0.jpg',
-			'n:equipamentos-de-protecao' => 'vista_518_0.jpg',
-			'n:horeca'                   => 'vista_2132_0.jpg',
-			'n:servicos-e-saude'         => 'vista_2395_0.jpg',
-			'n:industria'                => 'vista_1543_0.jpg',
-			'n:alta-visibilidade'        => 'vista_474_0.jpg',
-			'n:calcado'                  => 'vista_492_0.jpg',
-			'n:desporto'                 => 'vista_3542_0.jpg',
-			'n:maos'                     => 'vista_518_0.jpg',
+			'n:vestuario'                => '6-PS_K273_ROYALBLUE-WHITE.webp',
+			'n:equipamentos-de-protecao' => '03-0201003-3.webp',
+			'n:horeca'                   => '5-M716-VQ_BG-0.webp',
+			'n:servicos-e-saude'         => '5-B9140-AZF-0.webp',
+			'n:industria'                => '5-B1172-MR-0.webp',
+			'n:alta-visibilidade'        => '5-S9261-AAV_MR-1.webp',
+			'n:calcado'                  => '03-0114003.webp',
+			'n:desporto'                 => '4-CDVAMARAN.webp',
+			'n:maos'                     => '03-0701007.webp',
+			'n:cabeca'                   => '03-0201020.webp',
+			'n:ocular-e-facial'          => '03-0301013.webp',
+			'n:respiratoria'             => '03-0501010.webp',
+			'n:auditiva'                 => '03-0401022.webp',
+			'n:descartaveis'             => '03-0804002.webp',
+			'n:anti-queda'               => '03-0902004.webp',
+			'n:outros-artigos'           => '03-1101002.webp',
 		);
 		foreach ( $map as $key => $file ) {
 			$term = cdf_term_by_source_key( $key );
@@ -397,8 +404,9 @@ class CDF_Pages {
 
 		$featured = $this->group(
 			$this->section_head( 'Em destaque', 'Uma seleção do catálogo', 'Ver toda a loja', $shop, 'Artigos escolhidos para mostrar a variedade da loja — da cozinha à obra.' ) .
-			$this->block( 'cdf/products', array( 'skus' => implode( ',', $this->featured_skus() ), 'limit' => 8, 'columns' => 4 ) ),
-			'cdf-section',
+			// Sem destaques escolhidos: os artigos mais recentes. Sem artigos, a secção não aparece (CSS :has).
+			$this->block( 'cdf/products', $this->featured_skus() ? array( 'skus' => implode( ',', $this->featured_skus() ), 'limit' => 8, 'columns' => 4 ) : array( 'orderby' => 'date', 'limit' => 8, 'columns' => 4 ) ),
+			'cdf-section cdf-featured',
 			'full'
 		);
 
@@ -412,8 +420,8 @@ class CDF_Pages {
 					$this->buttons( array( array( 'Pedir orçamento', $quote ), array( 'Como funciona', $this->url( 'personalizacao' ), 'is-style-cdf-light' ) ) )
 				) .
 				$this->group(
-					$this->img( 'vista_2_0.jpg', 'Pólo de trabalho azul com detalhes contrastantes', 'Pólos', '', '', false ) .
-					$this->img( 'vista_1525_0.jpg', 'Blusão de trabalho cinzento acolchoado', 'Casacos e blusões', '', '', false ),
+					$this->img( '6-PS_PA490_SPORTYROYALBLUE-SPORTYGREY.webp', 'Pólo azul com gola e debruns cinzentos', 'Pólos', '', '', false ) .
+					$this->img( '6-PS_K400_AQUABLUE.webp', 'Casaco softshell azul', 'Casacos e blusões', '', '', false ),
 					'cdf-custom-band__media'
 				),
 				'cdf-custom-band__grid'
@@ -425,7 +433,7 @@ class CDF_Pages {
 		$shoes_links = '';
 		foreach ( array( 'n:calcado/botas', 'n:calcado/sapatos', 'n:calcado/galochas', 'n:calcado/sapatilhas', 'n:calcado/alimentar', 'n:calcado/socas' ) as $k ) {
 			$t = cdf_term_by_source_key( $k );
-			if ( $t && $t->count ) {
+			if ( $t ) {
 				$shoes_links .= '<li><a href="' . esc_url( get_term_link( $t ) ) . '">' . esc_html( $t->name ) . '</a></li>';
 			}
 		}
@@ -445,7 +453,7 @@ class CDF_Pages {
 						$this->p( 'Botas e sapatos de segurança com biqueira em aço ou compósito, galochas, socas, sapatilhas e calçado branco para a indústria alimentar e a saúde.' ) .
 						"<!-- wp:html -->\n<ul class=\"cdf-links\">$shoes_links</ul>\n<!-- /wp:html -->\n",
 						'cdf-duo__text'
-					) . $this->img( 'vista_499_0.jpg', 'Sapato de segurança desportivo preto e verde', '', $this->cat( 'n:calcado' ), '', false ),
+					) . $this->img( '03-0122004.webp', 'Sapato de segurança em camurça cinzenta', '', $this->cat( 'n:calcado' ), '', false ),
 					'cdf-duo__tile'
 				) .
 				$this->group(
@@ -455,7 +463,7 @@ class CDF_Pages {
 						$this->p( 'Proteção da cabeça, ocular e facial, respiratória, auditiva, das mãos e do corpo, descartáveis e sistemas anti-queda.' ) .
 						"<!-- wp:html -->\n<ul class=\"cdf-links\">$epi_links</ul>\n<!-- /wp:html -->\n",
 						'cdf-duo__text'
-					) . $this->img( 'vista_518_0.jpg', 'Luvas de proteção anti-corte com palma revestida', '', $this->cat( 'n:maos' ), '', false ),
+					) . $this->img( '03-0713002.webp', 'Luvas anti-corte cinzentas com palma revestida', '', $this->cat( 'n:maos' ), '', false ),
 					'cdf-duo__tile cdf-duo__tile--dark'
 				),
 				'cdf-duo'
@@ -489,7 +497,7 @@ class CDF_Pages {
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', $id );
 		update_option( 'cdf_home_description', 'Fardas, vestuário de trabalho, calçado de segurança e EPI para empresas, com bordados e estamparia de produção própria. Loja em Alcantarilha, fornecimento para todo o país.' );
-		$share = $this->attachment( 'vista_1816_0.jpg' );
+		$share = $this->attachment( '5-B9150-RJ-0.webp' );
 		if ( $share ) {
 			update_option( 'cdf_default_share_image', $share );
 		}
@@ -576,7 +584,7 @@ class CDF_Pages {
 					$this->p( 'Temos produção própria de bordados e estamparia. Escolha os artigos, envie-nos o logótipo e preparamos uma proposta para vestir a equipa com a imagem da sua empresa.', 'is-style-cdf-lead' ) .
 					$this->buttons( array( array( 'Pedir orçamento', $quote ), array( 'Escolher artigos', $this->url( 'loja' ), 'is-style-cdf-secondary' ) ) )
 				) .
-				$this->img( 'vista_1302_0.jpg', 'Grupo com pólos de várias cores', '' ),
+				$this->img( '4-POVATHLGA.webp', 'Pólo de trabalho cinzento com detalhes amarelos', '' ),
 				'cdf-page-hero__grid'
 			),
 			'cdf-page-hero',
@@ -688,7 +696,7 @@ class CDF_Pages {
 				if ( ! $term ) {
 					continue;
 				}
-				$has_children = (bool) get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $term->term_id, 'hide_empty' => true, 'fields' => 'ids', 'number' => 1 ) );
+				$has_children = (bool) get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $term->term_id, 'hide_empty' => false, 'fields' => 'ids', 'number' => 1 ) );
 				$content     .= $this->group(
 					$this->section_head( '', esc_html( $term->name ), 'Ver todos', get_term_link( $term ) ) .
 					( $has_children ? $this->block( 'cdf/categories', array( 'parent' => $term->slug, 'limit' => 20, 'columns' => 4, 'style' => 'tiles' ) ) : '' ) .
@@ -728,7 +736,7 @@ class CDF_Pages {
 					$this->p( 'Sobre nós', 'is-style-cdf-eyebrow' ) .
 					$this->h( 'Casa das Fardas', 1 ) .
 					$this->p( 'Somos fornecedores de todo o tipo de vestuário de trabalho e equipamentos de proteção individual. Tudo o que a sua empresa ou instituição precisa para vestir e proteger a equipa.', 'is-style-cdf-lead' )
-				) . $this->img( 'vista_1289_0.jpg', 'Equipa com pólos de trabalho', '' ),
+				) . $this->img( '6-K291-5_2025.webp', 'Pólo branco de senhora', '' ),
 				'cdf-page-hero__grid'
 			),
 			'cdf-page-hero',
@@ -996,7 +1004,7 @@ class CDF_Pages {
 		if ( ! $id || ! $term ) {
 			return;
 		}
-		$children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $term->term_id, 'hide_empty' => true, 'menu_order' => 'ASC' ) );
+		$children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $term->term_id, 'hide_empty' => false, 'menu_order' => 'ASC' ) );
 		foreach ( $children as $child ) {
 			$keys = array_filter( (array) get_term_meta( $child->term_id, '_cdf_source_key', false ), fn( $k ) => str_starts_with( (string) $k, 'n:' ) );
 			if ( $keys ) {

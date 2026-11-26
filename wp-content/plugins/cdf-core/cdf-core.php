@@ -35,6 +35,7 @@ require_once CDF_CORE_DIR . '/inc/business.php';
 require_once CDF_CORE_DIR . '/inc/environment.php';
 require_once CDF_CORE_DIR . '/inc/catalog.php';
 require_once CDF_CORE_DIR . '/inc/pricing.php';
+require_once CDF_CORE_DIR . '/inc/attributes.php';
 require_once CDF_CORE_DIR . '/inc/sizes.php';
 require_once CDF_CORE_DIR . '/inc/checkout.php';
 require_once CDF_CORE_DIR . '/inc/search.php';
@@ -48,6 +49,9 @@ require_once CDF_CORE_DIR . '/inc/gateway-test.php';
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once CDF_CORE_DIR . '/inc/importer/class-taxonomy.php';
+	require_once CDF_CORE_DIR . '/inc/importer/class-attributes.php';
+	require_once CDF_CORE_DIR . '/inc/importer/class-fixtures.php';
+	require_once CDF_CORE_DIR . '/inc/importer/class-library.php';
 	require_once CDF_CORE_DIR . '/inc/importer/class-importer.php';
 	require_once CDF_CORE_DIR . '/inc/importer/class-pages.php';
 	require_once CDF_CORE_DIR . '/inc/cli.php';

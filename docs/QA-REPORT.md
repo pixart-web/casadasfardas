@@ -3,13 +3,14 @@
 Ambiente: staging local (`http://casadasfardas.localhost:8092`), WordPress 7.1.2, WooCommerce 11.1.2, PHP 8.3.35, MariaDB 11.4.13, Chromium (Playwright 1.55). Data: 02/10/2026.
 
 **Resultado: 51/51 testes automáticos aprovados**, 21/21 páginas válidas no editor de blocos, 4025/4025 URLs antigas com o destino esperado.
+Desde 26/11/2026 a loja não tem produtos (catálogo a criar pelo cliente): os testes criam no início um conjunto de produtos de teste com as cores e tamanhos do cliente (`wp cdf fixtures create`, referências `TESTE-…`) e apagam-no no fim.
 Resultados brutos: `docs/qa/resultados-testes.json`. Lighthouse: `docs/qa/lighthouse/`. Capturas: `docs/capturas/` (desktop 1440 px, tablet 768 px, telemóvel 390 px).
 
 ## 1. Critérios de aceitação (secção 13 da especificação)
 
 | # | Critério | Como foi verificado | Resultado |
 |---|---|---|---|
-| 1 | Menus e pesquisa por referência e nome; resultados e vazio | `navegacao.spec` (mega menu clique/Esc, acordeão móvel), `pesquisa.spec` (nome, ref. `0114080`, ref. de cor `CANCUN.1`, estado vazio, combobox com teclado, sugestão por referência via REST) | ✅ |
+| 1 | Menus e pesquisa por referência e nome; resultados e vazio | `navegacao.spec` (mega menu clique/Esc, acordeão móvel), `pesquisa.spec` (nome, ref. do produto `TESTE-BOTA-1`, ref. de variação `TESTE-TS.1-M`, estado vazio, combobox com teclado, sugestão por referência via REST) | ✅ |
 | 2 | Filtros combinados, ordenação, paginação, retroceder | `filtros.spec` (marca + tamanho, remoção por chip, `noindex` nos filtros, ordenação por preço crescente verificada nos valores, por nome, `/page/2/` com canonical próprio, botão Retroceder repõe filtros, painel móvel com Esc) | ✅ |
 | 3 | Simples/variáveis, combinações inválidas, sem stock, sem preço | `produto.spec` (tamanho obrigatório validado no servidor, botão desativado até escolher cor, referência muda com a cor, cor + tamanho no carrinho, artigo sem preço nunca vendido e enviado para orçamento, sem oferta nos dados estruturados) | ✅ |
 | 4 | Carrinho, quantidades, IVA, portes e totais | `checkout.spec`: 2 × 23,89 € → subtotal 47,78 €, IVA 23% = 10,99 €, atualização para 3 unidades; métodos de envio presentes. Exemplo manual: 7,15 € + IVA 1,64 € = **8,79 €** (captura `carrinho-desktop.png`). | ✅ (portes reais pendentes) |

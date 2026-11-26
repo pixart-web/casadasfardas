@@ -19,13 +19,13 @@ $cdf_total    = (int) wc_get_loop_prop( 'total' );
 $cdf_intro    = $cdf_term ? (string) get_term_meta( $cdf_term->term_id, 'cdf_intro', true ) : '';
 $cdf_children = array();
 if ( $cdf_term && 'product_cat' === $cdf_term->taxonomy ) {
-	$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $cdf_term->term_id, 'hide_empty' => true, 'menu_order' => 'ASC' ) );
+	$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $cdf_term->term_id, 'hide_empty' => false, 'menu_order' => 'ASC' ) );
 	if ( ! $cdf_children && $cdf_term->parent ) {
 		// Folha: mostra as irmãs para navegação lateral rápida.
-		$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $cdf_term->parent, 'hide_empty' => true, 'menu_order' => 'ASC' ) );
+		$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => $cdf_term->parent, 'hide_empty' => false, 'menu_order' => 'ASC' ) );
 	}
 } elseif ( is_shop() && ! is_search() ) {
-	$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => 0, 'hide_empty' => true, 'menu_order' => 'ASC' ) );
+	$cdf_children = get_terms( array( 'taxonomy' => 'product_cat', 'parent' => 0, 'hide_empty' => false, 'menu_order' => 'ASC' ) );
 }
 $cdf_children = is_wp_error( $cdf_children ) ? array() : $cdf_children;
 ?>
@@ -46,7 +46,7 @@ $cdf_children = is_wp_error( $cdf_children ) ? array() : $cdf_children;
 			<ul class="cdf-subcats__list">
 				<?php foreach ( $cdf_children as $child ) : ?>
 					<?php $is_current = $cdf_term && $child->term_id === $cdf_term->term_id; ?>
-					<li><a class="cdf-chip<?php echo $is_current ? ' is-current' : ''; ?>" href="<?php echo esc_url( get_term_link( $child ) ); ?>"<?php echo $is_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $child->name ); ?> <span class="cdf-chip__count"><?php echo (int) ( function_exists( 'cdf_term_product_count' ) ? cdf_term_product_count( $child ) : $child->count ); ?></span></a></li>
+					<li><a class="cdf-chip<?php echo $is_current ? ' is-current' : ''; ?>" href="<?php echo esc_url( get_term_link( $child ) ); ?>"<?php echo $is_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $child->name ); ?><?php $cdf_n = function_exists( 'cdf_term_product_count' ) ? cdf_term_product_count( $child ) : (int) $child->count; ?><?php if ( $cdf_n ) : ?> <span class="cdf-chip__count"><?php echo (int) $cdf_n; ?></span><?php endif; ?></a></li>
 				<?php endforeach; ?>
 			</ul>
 		</nav>
@@ -66,7 +66,7 @@ $cdf_children = is_wp_error( $cdf_children ) ? array() : $cdf_children;
 					<?php $has_selected = (bool) wp_list_filter( $facet['options'], array( 'selected' => true ) ); ?>
 					<details class="cdf-facet" <?php echo ( $has_selected || 'marca' === $param || count( $cdf_facets ) < 3 ) ? 'open' : ''; ?>>
 						<summary class="cdf-facet__title"><?php echo esc_html( $facet['label'] ); ?><?php echo cdf_svg( 'down', 18 ); // phpcs:ignore ?></summary>
-						<ul class="cdf-facet__list<?php echo 'filter_tamanho' === $param ? ' cdf-facet__list--sizes' : ''; ?>">
+						<ul class="cdf-facet__list<?php echo str_starts_with( $param, 'filter_tamanho' ) ? ' cdf-facet__list--sizes' : ''; ?>">
 							<?php foreach ( $facet['options'] as $opt ) : ?>
 								<li>
 									<a class="cdf-facet__opt<?php echo $opt['selected'] ? ' is-selected' : ''; ?><?php echo ! $opt['count'] ? ' is-empty' : ''; ?>" href="<?php echo esc_url( cdf_filter_toggle_url( $param, $opt['slug'] ) ); ?>" rel="nofollow">

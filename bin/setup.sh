@@ -47,13 +47,17 @@ wp theme activate casadasfardas
 wp plugin activate cdf-core
 wp theme delete twentytwentythree twentytwentyfour twentytwentyfive >/dev/null 2>&1 || true
 
-# Loja (moeda, IVA, envios, pagamento de teste, emails), catálogo, páginas e menus.
+# Loja (moeda, IVA, envios, pagamento de teste, emails), categorias, cores e tamanhos, páginas e menus.
 wp cdf setup
 if [ ! -f catalog/catalog.json ]; then
   echo "Falta catalog/catalog.json — correr audit/scripts/build_catalog.py (ver README)."; exit 1
 fi
 FORCE="${CDF_FORCE:+--force}"
-wp cdf import ${FORCE} --report=/exports/import-report.json
+# Catálogo vazio (os produtos são criados pelo cliente no backoffice). Categorias + destino das URLs antigas,
+# cores e tamanhos, fotografias do cliente na biblioteca de media (media/biblioteca), páginas e menus.
+wp cdf categories
+wp cdf attributes
+wp cdf media
 wp cdf pages ${FORCE}
 wp wc update >/dev/null 2>&1 || true
 wp action-scheduler run --batches=5 >/dev/null 2>&1 || true

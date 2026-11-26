@@ -137,11 +137,14 @@ function cdf_resolve_product( int $source_id ): ?array {
 		return array( 'url' => '', 'status' => 410, 'reason' => 'removido na origem' );
 	}
 	// Produto antigo sem equivalente publicado: categoria de destino registada na importação.
+	// (inclui as cores, d:, desde que o catálogo importado foi apagado a pedido do cliente).
 	$fallback = get_option( 'cdf_legacy_fallbacks', array() );
-	if ( isset( $fallback[ 'p:' . $source_id ] ) ) {
-		$term = cdf_term_by_source_key( $fallback[ 'p:' . $source_id ] );
-		if ( $term ) {
-			return array( 'url' => get_term_link( $term ), 'status' => 301, 'reason' => 'produto removido → categoria' );
+	foreach ( array( 'p:', 'd:' ) as $prefix ) {
+		if ( isset( $fallback[ $prefix . $source_id ] ) ) {
+			$term = cdf_term_by_source_key( $fallback[ $prefix . $source_id ] );
+			if ( $term ) {
+				return array( 'url' => get_term_link( $term ), 'status' => 301, 'reason' => 'produto removido → categoria' );
+			}
 		}
 	}
 	return null;

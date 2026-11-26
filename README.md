@@ -20,16 +20,26 @@ bin/setup.sh
 | Backoffice | <http://casadasfardas.localhost:8092/wp-admin/> — credenciais em `.credentials.local` (geradas na instalação, não versionadas) |
 | Emails (Mailpit) | <http://localhost:8028> — **todo** o email local é capturado aqui |
 
-`bin/setup.sh` é idempotente: instala WordPress (pt_PT), WooCommerce, o tema e o plugin, configura a loja (`wp cdf setup`), importa o catálogo (`wp cdf import`) e cria páginas e menus (`wp cdf pages`). `bin/setup.sh --reset` apaga tudo e reinstala de raiz.
+`bin/setup.sh` é idempotente: instala WordPress (pt_PT), WooCommerce, o tema e o plugin, configura a loja (`wp cdf setup`), cria as categorias e o destino das URLs antigas (`wp cdf categories`), as cores e tamanhos do cliente (`wp cdf attributes`), importa as fotografias do cliente para a biblioteca de media (`wp cdf media`) e cria as páginas e menus (`wp cdf pages`). `bin/setup.sh --reset` apaga tudo e reinstala de raiz.
 
-### Demo completa a partir do repositório
+### Catálogo vazio, cores, tamanhos e fotografias (26/11/2026)
 
-O repositório inclui as **5356 fotografias originais** do catálogo (`audit/media/products/`, 354 MB) e o catálogo normalizado (`catalog/catalog.json`). Num servidor ou computador novo, `bin/setup.sh` importa os 958 produtos com fotografias e cria a homepage, setores e restantes páginas com as imagens do hero e dos cartões. A importação das imagens demora cerca de 30–45 min (gera as versões WebP); pode ser acelerada por lotes paralelos:
+A pedido do cliente, **todos os produtos importados da loja antiga e as respetivas fotografias foram apagados**: o catálogo passa a ser criado no backoffice. Ficam as 106 categorias e as 6 marcas. As URLs antigas de artigos e cores continuam a dar 301, agora para a categoria do artigo (`catalog/legacy-redirects.json`, carregado por `wp cdf categories`).
+
+**Cores e tamanhos** — tabelas do cliente em `catalog/atributos/` (`cores.csv`: 266 cores com código COR/BIC; `tamanhos.csv`: 113 tamanhos em 8 grupos), aplicadas com `bin/wp cdf attributes` (idempotente). Em **Produtos → Atributos** ficam o atributo «Cor» e um atributo por grupo de tamanhos («Tamanho: Calçado EU», «Tamanho: Luvas»…), para que ao criar um produto variável se escolha o grupo certo e «Selecionar todos» traga só esses valores. Na loja aparecem como «Cor» e «Tamanho», com amostras clicáveis e filtros. Para mudar as tabelas: editar os CSV e correr de novo o comando (termos retirados só são apagados se nenhum produto os usar).
+
+**Fotografias** — 3660 fotografias WebP 1500×1500 dos fornecedores (CLS, Valento, Workteam, Toptex, Lavoro, Tagi/Belcamp, Folk & Ross, Payper) em `audit/media/biblioteca/<marca>/`, importadas para a biblioteca de media com `bin/wp cdf media` (sem duplicar; título = nome do ficheiro, pesquisável pela referência; marca na legenda). Para acrescentar fotografias: copiar para uma pasta de marca e correr o comando de novo. As imagens das categorias principais e das páginas usam fotografias desta biblioteca.
+
+**Num servidor já instalado** (fazer cópia da base de dados antes):
 
 ```bash
-bin/wp cdf categories                               # cria a estrutura de categorias antes dos lotes paralelos
-bin/wp cdf import --offset=0 --limit=450 &  bin/wp cdf import --offset=450 &  wait
-bin/wp cdf import && bin/wp cdf pages --force     # passagem final (idempotente) e páginas com imagens
+git pull
+bin/wp cdf purge-products --yes   # apaga os produtos importados
+bin/wp cdf purge-media --yes      # apaga as fotografias da loja antiga
+bin/wp cdf categories             # carrega o destino das URLs antigas
+bin/wp cdf attributes             # cores e tamanhos
+bin/wp cdf media                  # fotografias novas (demora: gera as miniaturas)
+bin/wp cdf pages --force          # imagens das páginas, categorias e menus
 ```
 
 Num servidor sem Docker, os mesmos comandos correm com o WP-CLI do alojamento, definindo `CDF_IMPORT_DIR` para a pasta que contém `catalog/` e `media/` (ver `docker-compose.yml`).
@@ -50,8 +60,9 @@ Num servidor sem Docker, os mesmos comandos correm com o WP-CLI do alojamento, d
 |---|---|
 | `wp-content/themes/casadasfardas/` | Tema próprio (apresentação): `theme.json`, cabeçalho com mega menu, templates WooCommerce mínimos (`woocommerce/`), CSS/JS por componente, fontes locais OFL, logótipo original. |
 | `wp-content/plugins/cdf-core/` | Lógica de negócio: dados da empresa, preços/IVA, tamanhos, NIF, pesquisa por referência, filtros, orçamento com anexos privados, blocos dinâmicos, SEO, redirecionamentos, privacidade, gateway de teste, importador e WP-CLI. |
-| `audit/` | Recolha pública da loja antiga: `scripts/crawl.py` (cache, retoma, robots.txt respeitado), `scripts/build_catalog.py` (normalização), `data/` (JSON brutos), `media/` (imagens originais), `raw/` (amostras HTML). |
-| `catalog/catalog.json` | Catálogo normalizado (entrada do importador). |
+| `audit/` | Recolha pública da loja antiga: `scripts/crawl.py` (cache, retoma, robots.txt respeitado), `scripts/build_catalog.py` (normalização), `data/` (JSON brutos), `raw/` (amostras HTML). `media/biblioteca/` (fotografias do cliente por marca) e `media/editorial/` (fotografias dos setores). |
+| `catalog/catalog.json` | Catálogo normalizado da loja antiga (fotografias e mapa de redirecionamentos). |
+| `catalog/atributos/` | Tabelas de cores e tamanhos do cliente (`wp cdf attributes`). |
 | `docs/` | Documentação, inventários, mapa de redirecionamentos, QA, capturas. |
 | `tools/` | Testes Playwright + axe, verificação do editor de blocos, capturas, Lighthouse. |
 | `bin/` | `setup.sh`, `wp` (atalho WP-CLI), `test-fixtures.sh`. |
@@ -62,8 +73,12 @@ Num servidor sem Docker, os mesmos comandos correm com o WP-CLI do alojamento, d
 bin/wp cdf status                                   # resumo da loja
 bin/wp cdf import --dry-run                         # valida o catálogo sem escrever
 bin/wp cdf categories && bin/wp cdf pages --force   # reaplica a estrutura de categorias (class-taxonomy.php) e refaz menus
-bin/wp cdf import --report=/exports/import-report.json   # importa/atualiza sem duplicar (retoma: --offset=N --limit=M)
-bin/wp cdf import --skip-images                     # só estrutura (rápido)
+bin/wp cdf attributes [--dry-run]                   # aplica as tabelas de cores e tamanhos (catalog/atributos/*.csv)
+bin/wp cdf purge-products [--dry-run]               # apaga todos os produtos (pede confirmação; regista o destino das URLs antigas)
+bin/wp cdf media [--dry-run]                        # importa as fotografias de audit/media/biblioteca/<marca>/ (sem duplicar)
+bin/wp cdf purge-media [--dry-run]                  # apaga as fotografias da loja antiga (pede confirmação)
+bin/wp cdf fixtures create|delete                   # produtos de TESTE (os testes criam-nos e apagam-nos sozinhos)
+bin/wp cdf import --yes --skip-images               # reimporta os produtos da loja antiga sem fotografias (pede confirmação)
 bin/wp cdf pages                                    # páginas e menus (não sobrepõe edições; --force repõe)
 bin/wp cdf redirects /docs/inventario/content-inventory.csv /docs/inventario/redirect-map.csv --base-url=http://wordpress   # gera e testa o mapa
 bin/test-fixtures.sh                                # clientes e encomenda de teste
@@ -81,7 +96,7 @@ Testes:
 
 ```bash
 cd tools && npm install
-npx playwright test                 # funcionais, SEO, acessibilidade (axe), responsivo
+npx playwright test                 # funcionais, SEO, acessibilidade (axe), responsivo — cria e apaga os produtos de teste
 node editor-check.mjs               # todas as páginas abrem no editor sem blocos inválidos
 node screenshots.mjs                # capturas em docs/capturas
 ./lighthouse.sh                     # laboratório (mobile/desktop)

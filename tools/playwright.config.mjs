@@ -3,6 +3,8 @@ import { chromiumPath } from './browser.mjs';
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './global-setup.mjs',
+  globalTeardown: './global-teardown.mjs',
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

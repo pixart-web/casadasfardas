@@ -134,7 +134,8 @@ function cdf_footer_menu( string $location, string $title ) {
 }
 
 /**
- * Esconde do menu ligações para páginas não publicadas (ex.: páginas legais pendentes de validação).
+ * Esconde do menu ligações para páginas não publicadas (ex.: páginas legais pendentes de validação)
+ * e para categorias apagadas.
  */
 add_filter(
 	'wp_nav_menu_objects',
@@ -151,8 +152,8 @@ add_filter(
 						if ( ! $term || is_wp_error( $term ) ) {
 							return false;
 						}
-						// Categorias sem artigos (8 vinham vazias da loja antiga) não aparecem na navegação.
-						return 'product_cat' !== $term->taxonomy || ! function_exists( 'cdf_term_product_count' ) || cdf_term_product_count( $term ) > 0;
+						// A estrutura de categorias é do cliente e aparece completa, mesmo antes de ter artigos.
+						return true;
 					}
 					return true;
 				}

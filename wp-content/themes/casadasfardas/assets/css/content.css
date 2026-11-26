@@ -26,6 +26,8 @@
 /* secções */
 .cdf-section { padding-block: var(--cdf-s8); }
 .cdf-section--tight { padding-block: var(--cdf-s7); }
+/* «Em destaque» sem artigos publicados (catálogo ainda vazio): a secção não aparece. */
+.cdf-featured:not(:has(.cdf-products-block)) { display: none; }
 .cdf-section > * { max-width: var(--cdf-wide); margin-inline: auto !important; padding-inline: var(--cdf-gutter); }
 .cdf-section > .cdf-section__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--cdf-s3) var(--cdf-s6); margin-bottom: var(--cdf-s6) !important; }
 .cdf-section__head h2 { margin: 0; max-width: 22ch; }

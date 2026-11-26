@@ -8,12 +8,12 @@ test('pesquisa por nome', async ({ page }) => {
 });
 
 test('pesquisa por referência do produto e da cor (resultado único abre a ficha)', async ({ page }) => {
-  await page.goto('/?s=0114080&post_type=product');
-  await expect(page).toHaveURL(/\/produto\/bota-vouga-s3-composito-pu-src\/$/);
-  await page.goto('/?s=CANCUN.1&post_type=product');
-  await expect(page).toHaveURL(/\/produto\/t-shirt-senhora-modelo-cancun\/$/);
-  await page.goto('/?s=CANCUN&post_type=product');
-  await expect(page.locator('h1')).toContainText('CANCUN');
+  await page.goto('/?s=TESTE-BOTA-1&post_type=product');
+  await expect(page).toHaveURL(/\/produto\/bota-de-seguranca-de-teste-1\/$/);
+  await page.goto('/?s=TESTE-TS.1-M&post_type=product');
+  await expect(page).toHaveURL(/\/produto\/t-shirt-de-teste\/$/);
+  await page.goto('/?s=TESTE-ART&post_type=product');
+  await expect(page.locator('h1')).toContainText('TESTE-ART');
 });
 
 test('estado vazio útil', async ({ page }) => {
@@ -38,7 +38,7 @@ test('sugestões com teclado (combobox)', async ({ page }) => {
 });
 
 test('sugestão por referência', async ({ request }) => {
-  const res = await request.get('/wp-json/cdf/v1/suggest?q=0114080');
+  const res = await request.get('/wp-json/cdf/v1/suggest?q=TESTE-BOTA-1');
   const data = await res.json();
-  expect(data.products[0].sku).toBe('0114080');
+  expect(data.products[0].sku).toBe('TESTE-BOTA-1');
 });

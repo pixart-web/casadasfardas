@@ -178,7 +178,7 @@ function cdf_block_products( array $atts ): string {
 function cdf_block_categories( array $atts ): string {
 	$args = array(
 		'taxonomy'   => 'product_cat',
-		'hide_empty' => true,
+		'hide_empty' => false, // a estrutura de categorias é do cliente: mostra-se mesmo antes de ter artigos.
 		'number'     => max( 1, min( 40, (int) ( $atts['limit'] ?? 12 ) ) ),
 		'menu_order' => 'ASC',
 	);
@@ -205,17 +205,17 @@ function cdf_block_categories( array $atts ): string {
 	$html    = '<ul class="cdf-cat-grid cdf-cat-grid--' . esc_attr( $style ) . '" style="--cols:' . (int) $columns . '">';
 	foreach ( $terms as $term ) {
 		$count = cdf_term_product_count( $term );
-		if ( ! $count ) {
-			continue;
-		}
 		$img   = cdf_term_image_id( $term );
 		$html .= '<li class="cdf-cat-card"><a href="' . esc_url( get_term_link( $term ) ) . '">';
 		if ( 'tiles' === $style ) {
 			$html .= '<span class="cdf-cat-card__media">' . ( $img ? wp_get_attachment_image( $img, 'woocommerce_thumbnail', false, array( 'alt' => '', 'loading' => 'lazy', 'sizes' => '(min-width: 1200px) 300px, (min-width: 700px) 30vw, 45vw' ) ) : '' ) . '</span>';
 		}
 		$html .= '<span class="cdf-cat-card__body"><span class="cdf-cat-card__name">' . esc_html( $term->name ) . '</span>';
-		/* translators: %d número de artigos */
-		$html .= '<span class="cdf-cat-card__count">' . esc_html( sprintf( _n( '%d artigo', '%d artigos', $count, 'cdf-core' ), $count ) ) . '</span></span>';
+		if ( $count ) {
+			/* translators: %d número de artigos */
+			$html .= '<span class="cdf-cat-card__count">' . esc_html( sprintf( _n( '%d artigo', '%d artigos', $count, 'cdf-core' ), $count ) ) . '</span>';
+		}
+		$html .= '</span>';
 		$html .= '</a></li>';
 	}
 	$html .= '</ul>';

@@ -39,11 +39,11 @@ test('ficheiro com formato falso é recusado', async ({ page }) => {
 
 test('pedido válido com logótipo: confirmação com referência, email e anexo privado', async ({ page, request }) => {
   const email = `orc-${Date.now()}@casadasfardas.test`;
-  await page.goto('/produto/protetor-auditivo-snr-28db-0401007/');
+  await page.goto('/produto/tampoes-auditivos-de-teste/');
   await page.locator('.cdf-quote-add-form input[name="quantity"]').fill('40');
   await page.locator('.cdf-quote-add-form .cdf-quote-add').click();
   await page.goto('/pedido-de-orcamento/');
-  await expect(page.locator('.cdf-quote-item')).toContainText('PROTETOR AUDITIVO');
+  await expect(page.locator('.cdf-quote-item')).toContainText('Tampões auditivos de teste');
   await fill(page, email);
   await page.setInputFiles('#cdf-logotipo', { name: 'logotipo.png', mimeType: 'image/png', buffer: PNG });
   await page.waitForTimeout(3200);

@@ -1,7 +1,9 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "audit/cache/**"
+    ],
     "ignoreValues": [
       {
         "rule": "overused-font",

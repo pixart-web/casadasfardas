@@ -247,11 +247,17 @@ class CDF_CLI {
 	 * [--report=<file>]
 	 * : Escreve o relatório em JSON.
 	 *
+	 * [--yes]
+	 * : Não pede confirmação.
+	 *
 	 * ## EXAMPLES
 	 *     wp cdf import --dry-run
 	 *     wp cdf import --offset=0 --limit=200 --report=/exports/import-report.json
 	 */
 	public function import( $args, $assoc ) {
+		if ( empty( $assoc['dry-run'] ) && empty( $assoc['yes'] ) ) {
+			WP_CLI::confirm( 'O catálogo é agora gerido pelo cliente (os produtos importados foram apagados a pedido). Reimportar os produtos da loja antiga?', $assoc );
+		}
 		$file = $assoc['file'] ?? ( ( defined( 'CDF_IMPORT_DIR' ) ? CDF_IMPORT_DIR : ABSPATH ) . '/catalog/catalog.json' );
 		if ( ! defined( 'CDF_IMPORTING' ) ) {
 			define( 'CDF_IMPORTING', true );
@@ -300,7 +306,205 @@ class CDF_CLI {
 		$importer->import_categories();
 		$importer->finish();
 		WP_CLI::log( 'categorias ' . wp_json_encode( $importer->report()['categories'] ) );
+		// Destino das URLs antigas de artigos e cores (o catálogo importado foi apagado; ver catalog/legacy-redirects.json).
+		$legacy = dirname( $file ) . '/legacy-redirects.json';
+		if ( empty( $assoc['dry-run'] ) && is_readable( $legacy ) ) {
+			$data = json_decode( (string) file_get_contents( $legacy ), true );
+			if ( is_array( $data ) && ! empty( $data['fallbacks'] ) ) {
+				update_option( 'cdf_legacy_fallbacks', array_merge( $data['fallbacks'], (array) get_option( 'cdf_legacy_fallbacks', array() ) ), false );
+				update_option( 'cdf_legacy_removed', array_values( array_unique( array_merge( (array) ( $data['removed'] ?? array() ), (array) get_option( 'cdf_legacy_removed', array() ) ) ) ), false );
+				WP_CLI::log( 'redirecionamentos antigos: ' . count( $data['fallbacks'] ) );
+			}
+		}
 		WP_CLI::success( empty( $assoc['dry-run'] ) ? 'Categorias atualizadas. Corra `wp cdf pages --force` para refazer menus e páginas.' : 'Validação concluída.' );
+	}
+
+	/**
+	 * Aplica as tabelas de cores e tamanhos do cliente (catalog/atributos/*.csv) aos atributos do WooCommerce.
+	 *
+	 * [--dry-run]
+	 * : Mostra o que mudaria, sem escrever.
+	 *
+	 * [--dir=<dir>]
+	 * : Pasta com cores.csv e tamanhos.csv (por omissão CDF_IMPORT_DIR/catalog/atributos).
+	 */
+	public function attributes( $args, $assoc ) {
+		$dir = $assoc['dir'] ?? ( ( defined( 'CDF_IMPORT_DIR' ) ? CDF_IMPORT_DIR : ABSPATH ) . '/catalog/atributos' );
+		try {
+			$report = ( new CDF_Attributes( $dir, ! empty( $assoc['dry-run'] ) ) )->sync();
+		} catch ( Throwable $e ) {
+			WP_CLI::error( $e->getMessage() );
+		}
+		foreach ( $report as $tax => $rep ) {
+			WP_CLI::log( str_pad( $tax, 22 ) . wp_json_encode( $rep, JSON_UNESCAPED_UNICODE ) );
+		}
+		WP_CLI::success( empty( $assoc['dry-run'] ) ? 'Cores e tamanhos aplicados.' : 'Validação concluída.' );
+	}
+
+	/**
+	 * Apaga TODOS os produtos e variações (o catálogo passa a ser criado pelo cliente no backoffice).
+	 *
+	 * Antes de apagar, regista a categoria de cada artigo antigo para que as URLs da loja antiga
+	 * continuem a dar 301 (para a categoria). Categorias, marcas, imagens da biblioteca e encomendas ficam.
+	 *
+	 * [--yes]
+	 * : Não pede confirmação.
+	 *
+	 * [--dry-run]
+	 * : Só conta o que seria apagado.
+	 *
+	 * @subcommand purge-products
+	 */
+	public function purge_products( $args, $assoc ) {
+		global $wpdb;
+		$ids = array_map( 'intval', $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status <> 'auto-draft'" ) );
+		$var = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'product_variation'" );
+		WP_CLI::log( sprintf( 'Produtos: %d · variações: %d', count( $ids ), $var ) );
+		if ( ! empty( $assoc['dry-run'] ) || ( ! $ids && ! $var ) ) {
+			return;
+		}
+		WP_CLI::confirm( 'Apagar definitivamente todos os produtos e variações?', $assoc );
+
+		// 1. Destino das URLs antigas: artigo (p:) e cores (d:) → categoria mais específica com chave nova.
+		$fallback = (array) get_option( 'cdf_legacy_fallbacks', array() );
+		foreach ( $ids as $id ) {
+			$key = (string) get_post_meta( $id, '_cdf_source_key', true );
+			if ( ! $key ) {
+				continue;
+			}
+			$target = $this->deepest_category_key( $id );
+			if ( ! $target ) {
+				continue;
+			}
+			$fallback[ $key ] = $target;
+			foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT m.meta_value FROM {$wpdb->posts} v JOIN {$wpdb->postmeta} m ON m.post_id = v.ID AND m.meta_key = '_cdf_source_key' WHERE v.post_parent = %d AND v.post_type = 'product_variation'", $id ) ) as $vkey ) {
+				$fallback[ $vkey ] = $target;
+			}
+		}
+		update_option( 'cdf_legacy_fallbacks', $fallback, false );
+		WP_CLI::log( 'Destinos de redirecionamento registados: ' . count( $fallback ) );
+
+		// 2. Apagar (APIs do WooCommerce: limpa variações, tabelas de pesquisa e transientes).
+		wp_defer_term_counting( true );
+		$progress = WP_CLI\Utils\make_progress_bar( 'A apagar produtos', count( $ids ) );
+		foreach ( $ids as $i => $id ) {
+			$product = wc_get_product( $id );
+			if ( $product ) {
+				$product->delete( true );
+			} else {
+				wp_delete_post( $id, true );
+			}
+			$progress->tick();
+			if ( 0 === $i % 50 ) {
+				$wpdb->queries = array();
+				wp_cache_flush_runtime();
+			}
+		}
+		$progress->finish();
+		// Variações órfãs (se existirem).
+		foreach ( array_map( 'intval', $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product_variation'" ) ) as $vid ) {
+			wp_delete_post( $vid, true );
+		}
+		wp_defer_term_counting( false );
+		$wpdb->query( "DELETE FROM {$wpdb->wc_product_meta_lookup} WHERE product_id NOT IN (SELECT ID FROM {$wpdb->posts})" );
+		delete_option( 'cdf_featured_source_ids' );
+		wc_recount_all_terms();
+		delete_transient( 'wc_term_counts' );
+		wc_delete_product_transients();
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%cdf\\_%' OR option_name LIKE '\\_transient\\_timeout\\_%cdf\\_%'" );
+		wp_cache_flush();
+		WP_CLI::success( 'Produtos apagados. Corra `wp cdf attributes` e `wp cdf pages --force`.' );
+	}
+
+	/**
+	 * Importa as fotografias do cliente (media/biblioteca/<marca>/) para a biblioteca de media, sem duplicar.
+	 *
+	 * [--dir=<dir>]
+	 * : Pasta com uma subpasta por marca (por omissão CDF_IMPORT_DIR/media/biblioteca).
+	 *
+	 * [--dry-run]
+	 * : Só conta o que seria importado.
+	 */
+	public function media( $args, $assoc ) {
+		$dir = $assoc['dir'] ?? ( ( defined( 'CDF_IMPORT_DIR' ) ? CDF_IMPORT_DIR : ABSPATH ) . '/media/biblioteca' );
+		if ( ! is_dir( $dir ) ) {
+			WP_CLI::error( "Pasta inexistente: {$dir}" );
+		}
+		$total    = count( CDF_Library::files( $dir ) );
+		$progress = WP_CLI\Utils\make_progress_bar( 'Biblioteca de media', $total );
+		$report   = ( new CDF_Library() )->import( $dir, ! empty( $assoc['dry-run'] ), static fn() => $progress->tick() );
+		$progress->finish();
+		WP_CLI::log( sprintf( 'Ficheiros: %d · importados: %d · já existiam: %d · falhas: %d', $report['total'], $report['imported'], $report['existing'], count( $report['failed'] ) ) );
+		foreach ( array_slice( $report['failed'], 0, 20 ) as $f ) {
+			WP_CLI::warning( $f );
+		}
+		WP_CLI::success( empty( $assoc['dry-run'] ) ? 'Biblioteca atualizada.' : 'Validação concluída.' );
+	}
+
+	/**
+	 * Apaga as fotografias da loja antiga da biblioteca de media (mantém as editoriais e as da biblioteca do cliente).
+	 *
+	 * [--yes]
+	 * : Não pede confirmação.
+	 *
+	 * [--dry-run]
+	 * : Só conta.
+	 *
+	 * @subcommand purge-media
+	 */
+	public function purge_media( $args, $assoc ) {
+		$lib = new CDF_Library();
+		$ids = $lib->legacy_ids();
+		WP_CLI::log( 'Fotografias da loja antiga: ' . count( $ids ) );
+		if ( ! empty( $assoc['dry-run'] ) || ! $ids ) {
+			return;
+		}
+		WP_CLI::confirm( 'Apagar definitivamente estas fotografias (ficheiros incluídos)?', $assoc );
+		$progress = WP_CLI\Utils\make_progress_bar( 'A apagar', count( $ids ) );
+		$n        = $lib->purge_legacy( static fn() => $progress->tick() );
+		$progress->finish();
+		WP_CLI::success( "{$n} fotografias apagadas. Corra `wp cdf pages --force` para repor as imagens das páginas e categorias." );
+	}
+
+	/**
+	 * Produtos de TESTE para os testes automáticos (criados e apagados pelos próprios testes).
+	 *
+	 * <action>
+	 * : create | delete
+	 */
+	public function fixtures( $args, $assoc ) {
+		$fx = new CDF_Fixtures();
+		if ( 'create' === ( $args[0] ?? '' ) ) {
+			try {
+				$ids = $fx->create();
+			} catch ( Throwable $e ) {
+				WP_CLI::error( $e->getMessage() );
+			}
+			WP_CLI::success( count( $ids ) . ' produtos de teste criados.' );
+		} elseif ( 'delete' === ( $args[0] ?? '' ) ) {
+			WP_CLI::success( $fx->delete() . ' produtos de teste apagados.' );
+		} else {
+			WP_CLI::error( 'Use: wp cdf fixtures create|delete' );
+		}
+	}
+
+	private function deepest_category_key( int $product_id ): string {
+		$best  = '';
+		$depth = -1;
+		foreach ( wp_get_object_terms( $product_id, 'product_cat' ) as $term ) {
+			$key = '';
+			foreach ( (array) get_term_meta( $term->term_id, '_cdf_source_key' ) as $k ) {
+				if ( str_starts_with( (string) $k, 'n:' ) ) {
+					$key = $k;
+				}
+			}
+			$d = count( get_ancestors( $term->term_id, 'product_cat' ) );
+			if ( $key && $d > $depth ) {
+				$best  = $key;
+				$depth = $d;
+			}
+		}
+		return $best;
 	}
 
 	/**

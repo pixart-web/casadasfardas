@@ -62,6 +62,16 @@ Subcategorias ainda sem artigos (não aparecem nos menus): Alta visibilidade ›
 
 As chaves da loja antiga ficam registadas no termo novo equivalente, por isso as URLs antigas de categorias continuam a dar 301 direto (verificado: 4025/4025).
 
+### 3.2 Produtos apagados; cores e tamanhos do cliente (26/11/2026)
+
+O cliente pediu para apagar **todos** os produtos: o catálogo passa a ser criado por ele no backoffice. `wp cdf purge-products` apagou 958 produtos e 2913 variações (cópia da base de dados antes, fora do repositório). Antes de apagar, registou para cada artigo (`p:`) e cada cor (`d:`) a categoria nova mais específica em `cdf_legacy_fallbacks`; as URLs antigas de artigos dão agora 301 para essa categoria. Ficam as categorias e as marcas. O destino das URLs antigas está também em `catalog/legacy-redirects.json` (carregado por `wp cdf categories`), para instalações novas.
+
+No mesmo dia, a pedido do cliente, `wp cdf purge-media` apagou as 5355 fotografias da loja antiga (e 7 recortes editoriais feitos a partir delas) e `wp cdf media` importou 3660 fotografias novas dos fornecedores (`audit/media/biblioteca/<marca>/`). As imagens das categorias e das páginas passaram a usar fotografias da biblioteca nova. As fotografias antigas saíram do repositório (`audit/media/products`), mas continuam no histórico do git.
+
+As tabelas do cliente (`catalog/atributos/cores.csv` e `tamanhos.csv`, convertidas dos Excel «tabela de cores» e «tabela de tamanhos») são aplicadas com `wp cdf attributes` (`CDF_Attributes`): atributo «Cor» com 266 termos (código na descrição) e um atributo por grupo de tamanhos, pela ordem da tabela. Os atributos antigos da importação (famílias de cor `pa_tom`, medidas `pa_medida`) e as cores dos fabricantes foram removidos. Os filtros da loja passaram a usar «Cor» e os grupos de tamanho.
+
+As secções §2 a §3.1 descrevem a importação histórica, que continua repetível (`wp cdf import --yes`).
+
 ## 4. Lacunas (`docs/inventario/import-gaps.csv`, 133 linhas)
 
 | N.º | Lacuna | Tratamento |

@@ -2,7 +2,7 @@
 /**
  * Filtros de catálogo (lógica). O tema trata da apresentação.
  *
- * Usa os parâmetros nativos do WooCommerce para atributos (filter_tom, filter_tamanho) e
+ * Usa os parâmetros nativos do WooCommerce para atributos (filter_cor, filter_tamanho…) e
  * acrescenta «marca» (taxonomia product_brand). As contagens respeitam a categoria/pesquisa atual
  * e os restantes filtros ativos. Só são mostradas facetas com dados reais.
  */
@@ -13,12 +13,15 @@ defined( 'ABSPATH' ) || exit;
  * Facetas disponíveis: chave do pedido => taxonomia.
  */
 function cdf_filter_facets(): array {
-	return array(
-		'marca'          => array( 'taxonomy' => 'product_brand', 'label' => __( 'Marca', 'cdf-core' ) ),
-		// Famílias de cor (Azul, Verde…): os 490+ nomes exatos dos fabricantes ficam nas variações.
-		'filter_tom'     => array( 'taxonomy' => 'pa_tom', 'label' => __( 'Cor', 'cdf-core' ) ),
-		'filter_tamanho' => array( 'taxonomy' => 'pa_tamanho', 'label' => __( 'Tamanho', 'cdf-core' ) ),
+	$facets = array(
+		'marca'      => array( 'taxonomy' => 'product_brand', 'label' => __( 'Marca', 'cdf-core' ) ),
+		'filter_cor' => array( 'taxonomy' => 'pa_cor', 'label' => __( 'Cor', 'cdf-core' ) ),
 	);
+	// Um filtro por grupo de tamanhos (só aparece o que tiver artigos no contexto atual).
+	foreach ( cdf_size_taxonomies() as $taxonomy => $label ) {
+		$facets[ 'filter_' . substr( $taxonomy, 3 ) ] = array( 'taxonomy' => $taxonomy, 'label' => $label );
+	}
+	return $facets;
 }
 
 function cdf_filter_selected( string $param ): array {
@@ -203,8 +206,9 @@ function cdf_get_facets(): array {
 				}
 			}
 		}
-		if ( 'filter_tamanho' === $param ) {
-			usort( $options, static fn( $a, $b ) => cdf_size_rank( $a['name'] ) <=> cdf_size_rank( $b['name'] ) );
+		if ( str_starts_with( $facet['taxonomy'], 'pa_' ) ) {
+			// Cores e tamanhos pela ordem das tabelas do cliente.
+			usort( $options, static fn( $a, $b ) => $a['order'] <=> $b['order'] ?: strcoll( $a['name'], $b['name'] ) );
 		} else {
 			usort( $options, static fn( $a, $b ) => strcoll( $a['name'], $b['name'] ) );
 		}

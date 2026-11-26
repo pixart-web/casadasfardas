@@ -4,7 +4,7 @@ import { jsonLd } from '../helpers.mjs';
 
 test('metadados únicos e canonical coerente', async ({ page }) => {
   const seen = new Set();
-  for (const path of ['/', '/loja/', '/categoria/horeca/', '/produto/t-shirt-senhora-modelo-cancun/', '/personalizacao/', '/contactos/']) {
+  for (const path of ['/', '/loja/', '/categoria/horeca/', '/produto/t-shirt-de-teste/', '/personalizacao/', '/contactos/']) {
     await page.goto(path);
     const title = await page.title();
     const desc = await page.locator('meta[name="description"]').getAttribute('content');
@@ -18,8 +18,8 @@ test('metadados únicos e canonical coerente', async ({ page }) => {
 });
 
 test('variante por parâmetro aponta para a página do produto', async ({ page }) => {
-  await page.goto('/produto/t-shirt-senhora-modelo-cancun/?attribute_pa_cor=preto');
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/produto\/t-shirt-senhora-modelo-cancun\/$/);
+  await page.goto('/produto/t-shirt-de-teste/?attribute_pa_cor=preto&attribute_pa_tamanho=m');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/produto\/t-shirt-de-teste\/$/);
 });
 
 test('loja física em dados estruturados na página inicial', async ({ page }) => {
@@ -52,9 +52,10 @@ test('sitemap só com URLs canónicas', async ({ request }) => {
 
 test('redirecionamentos 301 diretos das URLs antigas', async ({ request }) => {
   const cases = [
-    ['/info/BOTA-VOUGA-S3-COMPOSITO-PU-SRC-4590.html', /\/produto\/bota-vouga-s3-composito-pu-src\/$/],
-    ['/m/info/T-shirt-senhora-modelo-CANCUN-4102.html', /\/produto\/t-shirt-senhora-modelo-cancun\/$/],
-    ['/info/Preto-4103.html', /\/produto\/t-shirt-senhora-modelo-cancun\/\?attribute_pa_cor=preto$/],
+    // Os produtos importados foram apagados a pedido do cliente: artigo e cor antigos → categoria do artigo.
+    ['/info/BOTA-VOUGA-S3-COMPOSITO-PU-SRC-4590.html', /\/categoria\/botas-calcado\/$/],
+    ['/m/info/T-shirt-senhora-modelo-CANCUN-4102.html', /\/categoria\/t-shirts-industria\/$/],
+    ['/info/Preto-4103.html', /\/categoria\/t-shirts-industria\/$/],
     ['/info/Batas-Saude-e-Servicos-Vestuario-22-subcategoria-lpc', /\/categoria\/batas-e-tunicas-servicos-e-saude\/$/],
     ['/info/Lonas-Equipamentos-de-protecao-individual-18-categoria-lpc', /\/categoria\/outros-artigos\/$/],
     ['/info/listar_categoria.php?nivelm=subcategoria&id=22', /\/categoria\/batas-e-tunicas-servicos-e-saude\/$/],

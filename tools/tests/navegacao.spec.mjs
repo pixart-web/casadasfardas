@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 const PAGES = ['/', '/loja/', '/categoria/vestuario/', '/categoria/calcado/', '/setores/', '/setores/hotelaria-e-restauracao/',
   '/setores/saude-e-servicos/', '/setores/industria/', '/setores/construcao-e-obras/', '/setores/desporto/', '/personalizacao/', '/sobre/', '/contactos/',
-  '/pedido-de-orcamento/', '/carrinho/', '/minha-conta/', '/produto/t-shirt-senhora-modelo-cancun/'];
+  '/pedido-de-orcamento/', '/carrinho/', '/minha-conta/', '/produto/t-shirt-de-teste/'];
 
 test('páginas principais respondem 200 com um único H1', async ({ page }) => {
   for (const path of PAGES) {
