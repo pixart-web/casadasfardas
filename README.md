@@ -44,6 +44,40 @@ bin/wp cdf pages --force          # imagens das páginas, categorias e menus
 
 Num servidor sem Docker, os mesmos comandos correm com o WP-CLI do alojamento, definindo `CDF_IMPORT_DIR` para a pasta que contém `catalog/` e `media/` (ver `docker-compose.yml`).
 
+## Publicar no servidor com um pacote completo
+
+Alternativa aos comandos acima quando o alojamento não tem SSH/WP-CLI, ou para substituir o site de uma vez: gera-se a partir do ambiente local um pacote com o WordPress completo e a base de dados, e substitui-se o que está no servidor. É assim que o staging (`https://www.casadasfardas.pixart.pt`) é atualizado.
+
+**O pacote nunca entra no repositório** (que é público): a base de dados contém o hash das palavras-passe dos utilizadores. Fica numa pasta local e é transferido por FTP/painel do alojamento.
+
+### Gerar o pacote (local)
+
+1. Cópia da base de dados local: `bin/wp db export /exports/pacote-origem.sql`.
+2. Limpar os dados de teste: pedidos de orçamento (`cdf_quote`), encomendas e notas, clientes fictícios e a conta interna `cdf-admin`, sessões, transientes e tarefas pendentes de produtos já apagados. Pôr `blog_public` a `0` (staging).
+3. Trocar os emails de teste (`…@casadasfardas.test`) das notificações por um endereço real da equipa.
+4. Exportar com o endereço do servidor, sem alterar a base local:
+
+   ```bash
+   bin/wp search-replace 'http://casadasfardas.localhost:8092' 'https://www.casadasfardas.pixart.pt' \
+     --all-tables-with-prefix --precise --export=/exports/casadasfardas-servidor.sql
+   ```
+
+5. Repor a base local (dados de teste para os testes automáticos): `bin/wp db import /exports/pacote-origem.sql`.
+6. Copiar do contentor a pasta do WordPress **sem** `wp-config.php`, `wp-config-docker.php`, `wp-content/uploads/wc-logs` nem os temas `twentytwenty*`, e juntar um `wp-config-exemplo.php` com chaves novas, `$table_prefix = 'wp_'`, `WP_HOME`/`WP_SITEURL` e `WP_ENVIRONMENT_TYPE` = `staging`. Comprimir com os ficheiros na raiz do zip.
+7. Confirmar que o `.sql` não tem `localhost` nem `@casadasfardas.test`.
+
+Resultado: `casadasfardas-wordpress-completo.zip` (WordPress, tema, plugins, traduções, uploads com miniaturas) + `base-de-dados.sql` + `LEIA-ME.txt`.
+
+### Substituir no servidor
+
+1. Cópia de segurança dos ficheiros e da base de dados do servidor (a importação substitui tudo, incluindo encomendas e utilizadores criados lá).
+2. Guardar o `wp-config.php` do servidor; apagar o conteúdo da pasta do site e extrair o zip.
+3. Repor o `wp-config.php` e acrescentar `define( 'WP_ENVIRONMENT_TYPE', 'staging' );` (sem isto o WordPress assume produção: o site fica indexável e os orçamentos vão para a empresa). Confirmar `$table_prefix = 'wp_';`. Sem `wp-config.php`, preencher a base de dados em `wp-config-exemplo.php` e mudar-lhe o nome.
+4. Esvaziar a base de dados e importar `base-de-dados.sql`. **Não** deixar o `.sql` na pasta pública.
+5. No wp-admin: Definições → Ligações permanentes → «Guardar». Limpar a cache do alojamento/CDN, se houver.
+
+Requisitos: WordPress 7.1+ (a base de dados vem desta versão), PHP 8.1+, MySQL 8 / MariaDB 10.6+, Apache com `mod_rewrite` (ou regras equivalentes em nginx).
+
 ## Versões efetivamente instaladas
 
 | Componente | Versão |
