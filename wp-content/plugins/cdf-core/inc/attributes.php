@@ -44,12 +44,38 @@ function cdf_is_size_taxonomy( string $taxonomy ): bool {
 }
 
 /**
+ * Pedido feito a partir do backoffice: páginas wp-admin, AJAX/REST chamados de dentro do wp-admin,
+ * WP-CLI. Os pedidos AJAX da loja usam /?wc-ajax= (não passam por is_admin()).
+ */
+function cdf_is_backoffice_request(): bool {
+	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		return true;
+	}
+	if ( ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return false;
+	}
+	if ( ! wp_doing_ajax() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return true;
+	}
+	$referer = (string) wp_get_raw_referer();
+	return '' === $referer || str_contains( $referer, '/wp-admin/' );
+}
+
+/**
+ * Editor de produtos: a lista de valores carrega todos os termos de uma vez (por omissão o WooCommerce
+ * mostra 50 e obriga a pesquisar/rolar quando há mais — as 266 cores comportavam-se diferente dos tamanhos).
+ */
+add_filter( 'woocommerce_admin_terms_metabox_datalimit', static fn() => 500 );
+
+/**
  * Na loja, carrinho e emails ao cliente: «Tamanho» em vez de «Tamanho: Calçado EU».
  */
 add_filter(
 	'woocommerce_attribute_label',
 	static function ( string $label, string $name ) {
-		if ( is_admin() && ! wp_doing_ajax() ) {
+		// No backoffice (incluindo os pedidos AJAX do editor de produtos) cada grupo mantém o nome completo,
+		// senão os 8 atributos de tamanho aparecem todos como «Tamanho» e parecem repetidos.
+		if ( cdf_is_backoffice_request() ) {
 			return $label;
 		}
 		$taxonomy = str_starts_with( $name, 'pa_' ) ? $name : 'pa_' . $name;
