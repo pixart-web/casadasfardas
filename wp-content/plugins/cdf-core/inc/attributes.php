@@ -65,7 +65,27 @@ function cdf_is_backoffice_request(): bool {
  * Editor de produtos: a lista de valores carrega todos os termos de uma vez (por omissão o WooCommerce
  * mostra 50 e obriga a pesquisar/rolar quando há mais — as 266 cores comportavam-se diferente dos tamanhos).
  */
-add_filter( 'woocommerce_admin_terms_metabox_datalimit', static fn() => 500 );
+add_filter( 'woocommerce_admin_terms_metabox_datalimit', static fn() => 1000 );
+
+/**
+ * Sem limites práticos no número de variações:
+ * - «Gerar variações» cria no máximo 50 de cada vez (WC_MAX_LINKED_VARIATIONS): num produto com 10 cores ×
+ *   15 tamanhos ficavam 100 combinações por criar e essas cores não apareciam na loja.
+ * - Acima de 30 variações a ficha não recebe as combinações e as listas mostram opções que não existem.
+ */
+if ( ! defined( 'WC_MAX_LINKED_VARIATIONS' ) ) {
+	define( 'WC_MAX_LINKED_VARIATIONS', 1000 );
+}
+add_filter( 'woocommerce_ajax_variation_threshold', static fn() => 1000 );
+add_action(
+	'wp_ajax_woocommerce_link_all_variations',
+	static function () {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- alguns alojamentos não permitem.
+		}
+	},
+	1
+);
 
 /**
  * Junta um tamanho noutro: os produtos e variações que usam $from passam a usar $to e $from é apagado.
@@ -116,8 +136,8 @@ add_action(
 );
 
 /**
- * Atributos que o cliente escolhe na ficha (cor, cor combinada…): os usados nas variações, exceto os tamanhos.
- * Os tamanhos só aparecem nas especificações.
+ * Atributos que o cliente escolhe na ficha de orçamento (cor, cor combinada…), com todos os valores atribuídos
+ * ao produto — mesmo os que ainda não têm variação criada. Os tamanhos só aparecem nas especificações.
  *
  * @return array<int, array{field:string, label:string, taxonomy:string, options:array<string,string>}>
  *         options = valor enviado ⇒ nome visível.
@@ -125,17 +145,6 @@ add_action(
 function cdf_product_choice_attributes( WC_Product $product ): array {
 	if ( ! $product->is_type( 'variable' ) ) {
 		return array();
-	}
-	// Valores realmente usados nas variações publicadas (vazio = «qualquer»).
-	$used = array();
-	foreach ( $product->get_children() as $vid ) {
-		$variation = wc_get_product( $vid );
-		if ( ! $variation || 'publish' !== $variation->get_status() ) {
-			continue;
-		}
-		foreach ( $variation->get_attributes() as $name => $value ) {
-			$used[ $name ][] = (string) $value;
-		}
 	}
 	$out = array();
 	foreach ( $product->get_attributes() as $attribute ) {
@@ -152,15 +161,6 @@ function cdf_product_choice_attributes( WC_Product $product ): array {
 			foreach ( $attribute->get_options() as $option ) {
 				$options[ $option ] = $option;
 			}
-		}
-		$values = $used[ $key ] ?? array();
-		if ( $values && ! in_array( '', $values, true ) ) {
-			$values  = array_unique( $values );
-			$options = array_filter(
-				$options,
-				static fn( $value ) => in_array( (string) $value, $values, true ) || in_array( sanitize_title( (string) $value ), $values, true ),
-				ARRAY_FILTER_USE_KEY
-			);
 		}
 		if ( $options ) {
 			$out[] = array(
