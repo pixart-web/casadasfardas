@@ -181,22 +181,6 @@ function cdf_theme_product_gallery( WC_Product $product ) {
 }
 
 /**
- * Cor e tamanho mostrados como amostras (o select nativo continua a existir por baixo).
- */
-add_filter(
-	'woocommerce_dropdown_variation_attribute_options_html',
-	static function ( string $html, array $args ) {
-		$attribute = $args['attribute'] ?? '';
-		if ( 'pa_cor' !== $attribute && ! ( function_exists( 'cdf_is_size_taxonomy' ) && cdf_is_size_taxonomy( $attribute ) ) ) {
-			return $html;
-		}
-		return '<div class="cdf-variation-select" data-cdf-swatch-select>' . $html . '</div>';
-	},
-	10,
-	2
-);
-
-/**
  * Mensagens do carrinho: botão «Ver carrinho» e texto em português claro.
  */
 add_filter(

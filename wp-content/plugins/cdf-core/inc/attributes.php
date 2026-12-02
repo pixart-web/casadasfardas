@@ -68,30 +68,188 @@ function cdf_is_backoffice_request(): bool {
 add_filter( 'woocommerce_admin_terms_metabox_datalimit', static fn() => 500 );
 
 /**
- * Atualização única dos tamanhos já criados (02/12/2026): ficam só XXS/XXL — sai o 2XS e o 2XL das letras
- * (se nenhum produto os usar) e o 2XL das luvas passa a XXL. Corre uma vez no primeiro pedido ao wp-admin,
- * para que basta substituir o plugin no servidor.
+ * Junta um tamanho noutro: os produtos e variações que usam $from passam a usar $to e $from é apagado.
+ */
+function cdf_merge_size_term( string $taxonomy, string $from, string $to ): void {
+	$old = get_term_by( 'slug', $from, $taxonomy );
+	if ( ! $old ) {
+		return;
+	}
+	$new = get_term_by( 'slug', $to, $taxonomy );
+	if ( ! $new ) {
+		wp_update_term( $old->term_id, $taxonomy, array( 'name' => strtoupper( $to ), 'slug' => $to ) );
+		return;
+	}
+	global $wpdb;
+	$objects = array_map( 'intval', (array) get_objects_in_term( $old->term_id, $taxonomy ) );
+	foreach ( $objects as $object_id ) {
+		wp_set_object_terms( $object_id, (int) $new->term_id, $taxonomy, true );
+		wp_remove_object_terms( $object_id, (int) $old->term_id, $taxonomy );
+	}
+	$variation_parents = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.post_parent FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = %s AND m.meta_value = %s", 'attribute_' . $taxonomy, $from ) );
+	$wpdb->update( $wpdb->postmeta, array( 'meta_value' => $to ), array( 'meta_key' => 'attribute_' . $taxonomy, 'meta_value' => $from ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	wp_delete_term( $old->term_id, $taxonomy );
+	foreach ( array_unique( array_merge( $objects, array_map( 'intval', $variation_parents ) ) ) as $product_id ) {
+		wc_delete_product_transients( $product_id );
+		clean_post_cache( $product_id );
+	}
+}
+
+/**
+ * Atualização única dos tamanhos já criados (02/12/2026): ficam só XXS/XXL. O 2XS e o 2XL são juntados no
+ * XXS/XXL (os produtos que já os usavam passam para o novo) e nas luvas o 2XL passa a XXL. Corre uma vez no
+ * primeiro pedido ao wp-admin, para que baste substituir o plugin no servidor.
  */
 add_action(
 	'admin_init',
 	static function () {
-		if ( get_option( 'cdf_sizes_rev' ) >= 2 || ! taxonomy_exists( 'pa_tamanho' ) ) {
+		if ( (int) get_option( 'cdf_sizes_rev' ) >= 3 || ! taxonomy_exists( 'pa_tamanho' ) ) {
 			return;
 		}
-		foreach ( array( '2xs', '2xl' ) as $slug ) {
-			$term = get_term_by( 'slug', $slug, 'pa_tamanho' );
-			if ( $term && 0 === (int) $term->count ) {
-				wp_delete_term( $term->term_id, 'pa_tamanho' );
-			}
+		cdf_merge_size_term( 'pa_tamanho', '2xs', 'xxs' );
+		cdf_merge_size_term( 'pa_tamanho', '2xl', 'xxl' );
+		if ( taxonomy_exists( 'pa_tamanho-luvas' ) ) {
+			cdf_merge_size_term( 'pa_tamanho-luvas', '2xl', 'xxl' );
 		}
-		if ( taxonomy_exists( 'pa_tamanho-luvas' ) && ! get_term_by( 'slug', 'xxl', 'pa_tamanho-luvas' ) ) {
-			$term = get_term_by( 'slug', '2xl', 'pa_tamanho-luvas' );
-			if ( $term ) {
-				wp_update_term( $term->term_id, 'pa_tamanho-luvas', array( 'name' => 'XXL', 'slug' => 'xxl' ) );
-			}
-		}
-		update_option( 'cdf_sizes_rev', 2, false );
+		update_option( 'cdf_sizes_rev', 3, false );
 	}
+);
+
+/**
+ * Atributos que o cliente escolhe na ficha (cor, cor combinada…): os usados nas variações, exceto os tamanhos.
+ * Os tamanhos só aparecem nas especificações.
+ *
+ * @return array<int, array{field:string, label:string, taxonomy:string, options:array<string,string>}>
+ *         options = valor enviado ⇒ nome visível.
+ */
+function cdf_product_choice_attributes( WC_Product $product ): array {
+	if ( ! $product->is_type( 'variable' ) ) {
+		return array();
+	}
+	// Valores realmente usados nas variações publicadas (vazio = «qualquer»).
+	$used = array();
+	foreach ( $product->get_children() as $vid ) {
+		$variation = wc_get_product( $vid );
+		if ( ! $variation || 'publish' !== $variation->get_status() ) {
+			continue;
+		}
+		foreach ( $variation->get_attributes() as $name => $value ) {
+			$used[ $name ][] = (string) $value;
+		}
+	}
+	$out = array();
+	foreach ( $product->get_attributes() as $attribute ) {
+		if ( ! $attribute instanceof WC_Product_Attribute || ! $attribute->get_variation() || cdf_is_size_taxonomy( $attribute->get_name() ) ) {
+			continue;
+		}
+		$key     = sanitize_title( $attribute->get_name() );
+		$options = array();
+		if ( $attribute->is_taxonomy() ) {
+			foreach ( wc_get_product_terms( $product->get_id(), $attribute->get_name(), array( 'fields' => 'all' ) ) as $term ) {
+				$options[ $term->slug ] = $term->name;
+			}
+		} else {
+			foreach ( $attribute->get_options() as $option ) {
+				$options[ $option ] = $option;
+			}
+		}
+		$values = $used[ $key ] ?? array();
+		if ( $values && ! in_array( '', $values, true ) ) {
+			$values  = array_unique( $values );
+			$options = array_filter(
+				$options,
+				static fn( $value ) => in_array( (string) $value, $values, true ) || in_array( sanitize_title( (string) $value ), $values, true ),
+				ARRAY_FILTER_USE_KEY
+			);
+		}
+		if ( $options ) {
+			$out[] = array(
+				'field'    => 'attribute_' . $key,
+				'label'    => wc_attribute_label( $attribute->get_name(), $product ),
+				'taxonomy' => $attribute->is_taxonomy() ? $attribute->get_name() : '',
+				'options'  => $options,
+			);
+		}
+	}
+	return $out;
+}
+
+/**
+ * Na loja, os tamanhos deixam de ser escolhidos na ficha (só aparecem nas especificações): num produto
+ * variável que também varia por cor, os atributos de tamanho são tratados como informativos, por isso o
+ * cliente escolhe só a cor. Se o produto só variar por tamanho, o tamanho continua a ser pedido (senão não
+ * se poderia comprar).
+ */
+/**
+ * O produto varia por tamanho e também por outra coisa (cor…)? Então, na loja, o tamanho não se escolhe.
+ *
+ * @param array $attributes Atributos tal como estão guardados.
+ */
+function cdf_size_choice_hidden( array $attributes ): bool {
+	$has_other = false;
+	$has_size  = false;
+	foreach ( $attributes as $attribute ) {
+		if ( $attribute instanceof WC_Product_Attribute && $attribute->get_variation() ) {
+			if ( cdf_is_size_taxonomy( $attribute->get_name() ) ) {
+				$has_size = true;
+			} else {
+				$has_other = true;
+			}
+		}
+	}
+	return $has_size && $has_other;
+}
+
+add_filter(
+	'woocommerce_product_get_attributes',
+	static function ( $attributes, $product ) {
+		if ( ! is_array( $attributes ) || ! $product instanceof WC_Product_Variable || cdf_is_backoffice_request() || ! cdf_size_choice_hidden( $attributes ) ) {
+			return $attributes;
+		}
+		foreach ( $attributes as $key => $attribute ) {
+			if ( $attribute instanceof WC_Product_Attribute && $attribute->get_variation() && cdf_is_size_taxonomy( $attribute->get_name() ) ) {
+				$copy = clone $attribute;
+				$copy->set_variation( false );
+				$attributes[ $key ] = $copy;
+			}
+		}
+		return $attributes;
+	},
+	10,
+	2
+);
+
+/**
+ * Nesses produtos o WooCommerce junta cor e tamanho ao nome da variação («T-shirt - Preto, S»), e o tamanho
+ * não foi escolhido pelo cliente. Na loja, carrinho e encomendas fica o nome do produto; a cor vem à parte.
+ */
+add_filter(
+	'woocommerce_product_variation_get_name',
+	static function ( $name, $variation ) {
+		if ( cdf_is_backoffice_request() || ! $variation instanceof WC_Product_Variation ) {
+			return $name;
+		}
+		$parent_id = $variation->get_parent_id();
+		$raw       = $parent_id ? get_post_meta( $parent_id, '_product_attributes', true ) : array();
+		if ( ! is_array( $raw ) ) {
+			return $name;
+		}
+		$has_size  = false;
+		$has_other = false;
+		foreach ( $raw as $key => $data ) {
+			if ( empty( $data['is_variation'] ) ) {
+				continue;
+			}
+			if ( cdf_is_size_taxonomy( (string) ( $data['name'] ?? $key ) ) ) {
+				$has_size = true;
+			} else {
+				$has_other = true;
+			}
+		}
+		return ( $has_size && $has_other ) ? (string) get_post_field( 'post_title', $parent_id, 'raw' ) : $name;
+	},
+	10,
+	2
 );
 
 /**

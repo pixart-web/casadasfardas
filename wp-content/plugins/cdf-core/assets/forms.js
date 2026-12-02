@@ -57,24 +57,21 @@
 		});
 	});
 
-	// Ficha de produto sob orçamento: cor escolhida, referência e imagem.
-	document.querySelectorAll('[data-cdf-swatches]').forEach(function (group) {
-		var current = group.querySelector('.cdf-swatches__current');
-		var skuEl = document.querySelector('[data-cdf-sku]');
-		var baseSku = skuEl ? skuEl.textContent : '';
+	// Ficha de produto sob orçamento: cor escolhida (lista) ⇒ referência e imagem da variação.
+	var skuEl = document.querySelector('[data-cdf-sku]');
+	var baseSku = skuEl ? skuEl.textContent : '';
+	document.querySelectorAll('[data-cdf-choice] select').forEach(function (select) {
 		function update() {
-			var checked = group.querySelector('input:checked');
-			if (current) {
-				current.textContent = checked ? '— ' + checked.dataset.name : '';
-			}
+			var opt = select.options[select.selectedIndex];
+			var chosen = opt && opt.value ? opt : null;
 			if (skuEl) {
-				skuEl.textContent = checked && checked.dataset.sku ? checked.dataset.sku : baseSku;
+				skuEl.textContent = chosen && chosen.dataset.sku ? chosen.dataset.sku : baseSku;
 			}
-			if (checked && checked.dataset.image) {
-				document.dispatchEvent(new CustomEvent('cdf:variation-image', { detail: { src: checked.dataset.image, alt: checked.dataset.name } }));
+			if (chosen && chosen.dataset.image) {
+				document.dispatchEvent(new CustomEvent('cdf:variation-image', { detail: { src: chosen.dataset.image, alt: chosen.textContent } }));
 			}
 		}
-		group.addEventListener('change', update);
+		select.addEventListener('change', update);
 		update();
 	});
 })();

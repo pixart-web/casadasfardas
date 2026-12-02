@@ -122,7 +122,7 @@ function cdf_quote_page_url(): string {
 /**
  * Normaliza e adiciona um artigo à lista (mesma combinação = soma quantidades).
  */
-function cdf_quote_add_item( int $product_id, int $variation_id, string $size, int $qty ): bool {
+function cdf_quote_add_item( int $product_id, int $variation_id, string $size, int $qty, array $attrs = array() ): bool {
 	$product = wc_get_product( $product_id );
 	if ( ! $product || 'publish' !== $product->get_status() || $product->is_type( 'variation' ) ) {
 		return false;
@@ -138,7 +138,8 @@ function cdf_quote_add_item( int $product_id, int $variation_id, string $size, i
 		$size = '';
 	}
 	$qty   = max( 1, min( 99999, $qty ) );
-	$key   = md5( $product_id . '|' . $variation_id . '|' . $size );
+	$attrs = array_map( 'sanitize_text_field', array_filter( $attrs, 'is_string' ) );
+	$key   = md5( $product_id . '|' . $variation_id . '|' . $size . '|' . wp_json_encode( $attrs ) );
 	$items = cdf_quote_items();
 	if ( isset( $items[ $key ] ) ) {
 		$items[ $key ]['qty'] = min( 99999, $items[ $key ]['qty'] + $qty );
@@ -148,6 +149,7 @@ function cdf_quote_add_item( int $product_id, int $variation_id, string $size, i
 			'variation_id' => $variation_id,
 			'size'         => $size,
 			'qty'          => $qty,
+			'attrs'        => $attrs,
 		);
 	}
 	if ( count( $items ) > 60 ) {
@@ -166,8 +168,9 @@ function cdf_quote_item_details( array $item ): array {
 		return array();
 	}
 	$variation = $item['variation_id'] ? wc_get_product( $item['variation_id'] ) : null;
-	$color     = '';
-	if ( $variation ) {
+	// Cor escolhida (ou cor combinada, etc.). Os tamanhos da variação não entram: escolhem-se no pedido.
+	$color = implode( ', ', array_values( (array) ( $item['attrs'] ?? array() ) ) );
+	if ( '' === $color && $variation ) {
 		$attrs = $variation->get_attributes();
 		if ( ! empty( $attrs['pa_cor'] ) ) {
 			$term  = get_term_by( 'slug', $attrs['pa_cor'], 'pa_cor' );
@@ -201,16 +204,25 @@ add_action(
 		}
 		$product_id   = absint( $_POST['cdf_quote_add'] );
 		$variation_id = absint( $_POST['variation_id'] ?? 0 );
-		if ( ! $variation_id && ! empty( $_POST['attribute_pa_cor'] ) ) {
-			$product = wc_get_product( $product_id );
-			if ( $product && $product->is_type( 'variable' ) ) {
-				$data_store   = WC_Data_Store::load( 'product' );
-				$variation_id = (int) $data_store->find_matching_product_variation( $product, array( 'attribute_pa_cor' => sanitize_title( wp_unslash( $_POST['attribute_pa_cor'] ) ) ) );
+		$attrs        = array();
+		$product      = wc_get_product( $product_id );
+		if ( $product && $product->is_type( 'variable' ) ) {
+			// Cor / cor combinada… escolhidas nas listas (só valores que o produto tem).
+			$posted = array();
+			foreach ( cdf_product_choice_attributes( $product ) as $choice ) {
+				$value = isset( $_POST[ $choice['field'] ] ) ? wp_unslash( (string) $_POST[ $choice['field'] ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validado contra as opções.
+				if ( '' !== $value && isset( $choice['options'][ $value ] ) ) {
+					$posted[ $choice['field'] ]  = $value;
+					$attrs[ $choice['label'] ] = $choice['options'][ $value ];
+				}
+			}
+			if ( ! $variation_id && $posted ) {
+				$variation_id = (int) WC_Data_Store::load( 'product' )->find_matching_product_variation( $product, $posted );
 			}
 		}
 		$size = sanitize_text_field( wp_unslash( $_POST['cdf_size'] ?? '' ) );
 		$qty  = absint( $_POST['quantity'] ?? 1 );
-		if ( cdf_quote_add_item( $product_id, $variation_id, $size, $qty ) ) {
+		if ( cdf_quote_add_item( $product_id, $variation_id, $size, $qty, $attrs ) ) {
 			wc_add_notice(
 				sprintf(
 					/* translators: %s: ligação para a lista */
@@ -266,44 +278,47 @@ add_action(
  * Formulário próprio (cor, tamanho, quantidade) para artigos só por orçamento.
  */
 function cdf_render_quote_add_form( WC_Product $product, bool $primary = true ) {
-	$colors = array();
-	if ( $product->is_type( 'variable' ) ) {
+	$choices = cdf_product_choice_attributes( $product );
+	// Imagem e referência da primeira variação com cada valor (para trocar a fotografia ao escolher).
+	$preview = array();
+	if ( $choices ) {
 		foreach ( $product->get_children() as $vid ) {
 			$v = wc_get_product( $vid );
 			if ( ! $v || 'publish' !== $v->get_status() ) {
 				continue;
 			}
-			$slug = $v->get_attributes()['pa_cor'] ?? '';
-			$term = $slug ? get_term_by( 'slug', $slug, 'pa_cor' ) : null;
-			if ( $term ) {
-				$colors[] = array(
-					'id'    => $vid,
-					'name'  => $term->name,
-					'slug'  => $slug,
-					'sku'   => $v->get_sku(),
-					'image' => (int) $v->get_image_id(),
-				);
+			foreach ( $v->get_attributes() as $name => $value ) {
+				if ( '' !== (string) $value && ! isset( $preview[ 'attribute_' . $name ][ $value ] ) ) {
+					$preview[ 'attribute_' . $name ][ $value ] = array(
+						'sku'   => $v->get_sku(),
+						'image' => $v->get_image_id() ? (string) wp_get_attachment_image_url( $v->get_image_id(), 'woocommerce_single' ) : '',
+					);
+				}
 			}
 		}
 	}
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- pré-seleção de cor por URL.
-	$preset = isset( $_GET['attribute_pa_cor'] ) ? sanitize_title( wp_unslash( $_GET['attribute_pa_cor'] ) ) : '';
 	?>
 	<form class="cdf-quote-add-form" method="post" action="<?php echo esc_url( $product->get_permalink() ); ?>">
 		<?php wp_nonce_field( 'cdf_quote_add', 'cdf_quote_nonce' ); ?>
-		<?php if ( $colors ) : ?>
-			<fieldset class="cdf-swatches" data-cdf-swatches>
-				<legend><?php esc_html_e( 'Cor', 'cdf-core' ); ?> <span class="cdf-swatches__current" aria-live="polite"></span></legend>
-				<div class="cdf-swatches__list">
-					<?php foreach ( $colors as $i => $c ) : ?>
-						<label class="cdf-swatch">
-							<input type="radio" name="variation_id" value="<?php echo esc_attr( $c['id'] ); ?>" data-name="<?php echo esc_attr( $c['name'] ); ?>" data-sku="<?php echo esc_attr( $c['sku'] ); ?>" data-image="<?php echo esc_url( (string) wp_get_attachment_image_url( $c['image'], 'woocommerce_single' ) ); ?>" <?php checked( $preset ? $preset === $c['slug'] : false ); ?>>
-							<span class="cdf-swatch__label"><?php echo esc_html( $c['name'] ); ?></span>
-						</label>
+		<?php
+		foreach ( $choices as $choice ) :
+			$id = 'cdf-' . $choice['field'] . '-' . $product->get_id();
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- pré-seleção por URL.
+			$preset = isset( $_GET[ $choice['field'] ] ) ? wp_unslash( (string) $_GET[ $choice['field'] ] ) : '';
+			?>
+			<div class="cdf-choice-field" data-cdf-choice>
+				<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $choice['label'] ); ?></label>
+				<select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $choice['field'] ); ?>" required>
+					<option value=""><?php esc_html_e( 'Escolha uma opção', 'cdf-core' ); ?></option>
+					<?php
+					foreach ( $choice['options'] as $value => $name ) :
+						$p = $preview[ $choice['field'] ][ $value ] ?? $preview[ $choice['field'] ][ sanitize_title( (string) $value ) ] ?? array();
+						?>
+						<option value="<?php echo esc_attr( $value ); ?>" data-sku="<?php echo esc_attr( $p['sku'] ?? '' ); ?>" data-image="<?php echo esc_url( $p['image'] ?? '' ); ?>" <?php selected( $preset, (string) $value ); ?>><?php echo esc_html( $name ); ?></option>
 					<?php endforeach; ?>
-				</div>
-			</fieldset>
-		<?php endif; ?>
+				</select>
+			</div>
+		<?php endforeach; ?>
 		<div class="cdf-quote-add-form__row">
 			<?php cdf_render_size_field( $product, 'quote' ); ?>
 			<div class="cdf-qty-field">

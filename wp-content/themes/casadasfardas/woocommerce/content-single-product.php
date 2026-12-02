@@ -122,18 +122,24 @@ $cdf_quote_url  = function_exists( 'cdf_quote_page_url' ) ? cdf_quote_page_url()
 						?>
 						<tr><th scope="row"><?php echo esc_html( $spec[0] ); ?></th><td><?php echo esc_html( $spec[1] ); ?></td></tr>
 					<?php endforeach; ?>
-					<?php if ( $product->is_type( 'variable' ) ) : ?>
-						<?php
-						foreach ( $product->get_variation_attributes() as $attr => $values ) {
-							$names = array();
-							foreach ( $values as $slug ) {
-								$t       = get_term_by( 'slug', $slug, $attr );
-								$names[] = $t ? $t->name : $slug;
-							}
-							echo '<tr><th scope="row">' . esc_html( wc_attribute_label( $attr ) ) . '</th><td>' . esc_html( implode( ', ', $names ) ) . '</td></tr>';
+					<?php
+					// Atributos do produto (cor, cor combinada, tamanhos…) marcados como visíveis na ficha.
+					// Cada grupo de tamanhos com o seu nome («Tamanho infantil», «Tamanho de calçado»…).
+					$cdf_size_labels = function_exists( 'cdf_size_taxonomies' ) ? cdf_size_taxonomies() : array();
+					foreach ( $product->get_attributes() as $cdf_attr ) {
+						if ( ! $cdf_attr instanceof WC_Product_Attribute || ! $cdf_attr->get_visible() ) {
+							continue;
 						}
-						?>
-					<?php endif; ?>
+						$cdf_names = $cdf_attr->is_taxonomy()
+							? wc_get_product_terms( $product->get_id(), $cdf_attr->get_name(), array( 'fields' => 'names' ) )
+							: $cdf_attr->get_options();
+						if ( ! $cdf_names ) {
+							continue;
+						}
+						$cdf_label = $cdf_size_labels[ $cdf_attr->get_name() ] ?? wc_attribute_label( $cdf_attr->get_name(), $product );
+						echo '<tr><th scope="row">' . esc_html( $cdf_label ) . '</th><td>' . esc_html( implode( ', ', $cdf_names ) ) . '</td></tr>';
+					}
+					?>
 				</tbody>
 			</table>
 			<?php if ( $cdf_sizes ) : ?>

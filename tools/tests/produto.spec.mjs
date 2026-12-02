@@ -3,27 +3,30 @@
 import { test, expect } from '@playwright/test';
 import { jsonLd } from '../helpers.mjs';
 
-test('cor e tamanho obrigatórios; a cor muda referência e imagem', async ({ page }) => {
+test('escolhe-se só a cor (lista); os tamanhos só aparecem nas especificações', async ({ page }) => {
   await page.goto('/produto/t-shirt-de-teste/');
   await expect(page.locator('.cdf-price--single')).toContainText('+ IVA');
   await expect(page.locator('.cdf-price--single')).toContainText('c/ IVA');
   const btn = page.locator('.single_add_to_cart_button');
   await expect(btn).toHaveClass(/disabled/);
-  // Na loja os atributos de tamanho aparecem só como «Tamanho».
-  await expect(page.locator('.variations')).toContainText('Tamanho');
-  await expect(page.locator('.variations')).not.toContainText('Vestuário adulto');
+  // Todos os atributos em lista suspensa; o tamanho não se escolhe na ficha.
+  await expect(page.locator('.variations select')).toHaveCount(1);
+  await expect(page.locator('.variations')).not.toContainText('Tamanho');
+  await expect(page.locator('.cdf-swatch-btn')).toHaveCount(0);
+  // Cada cor aparece uma só vez, mesmo havendo uma variação por cor e tamanho.
+  await expect(page.locator('.variations select option', { hasText: 'Preto' })).toHaveCount(1);
+  await expect(page.locator('.cdf-specs')).toContainText('Tamanho');
+  await expect(page.locator('.cdf-specs')).toContainText('S, M, L, XL');
   const img = page.locator('.cdf-gallery__img');
   const before = await img.getAttribute('src');
-  await page.locator('.cdf-swatch-btn', { hasText: 'Preto' }).click();
-  await expect(btn).toHaveClass(/disabled/);
-  await page.locator('.cdf-swatch-btn', { hasText: /^M$/ }).click();
-  await expect(page.locator('[data-cdf-sku]')).toHaveText('TESTE-TS.1-M');
+  await page.locator('.variations select').selectOption({ label: 'Preto' });
+  await expect(page.locator('[data-cdf-sku]')).toHaveText(/^TESTE-TS\.1-/);
   await expect(img).not.toHaveAttribute('src', before);
   await expect(btn).not.toHaveClass(/disabled/);
 });
 
-test('variação no carrinho com cor e tamanho', async ({ page }) => {
-  await page.goto('/produto/t-shirt-de-teste/?attribute_pa_cor=azul-marinho&attribute_pa_tamanho=xl');
+test('no carrinho fica a cor escolhida, sem tamanho', async ({ page }) => {
+  await page.goto('/produto/t-shirt-de-teste/?attribute_pa_cor=azul-marinho');
   const btn = page.locator('.single_add_to_cart_button');
   // O WooCommerce só ativa o botão depois de resolver a variação no browser.
   await expect(btn).not.toHaveClass(/disabled/);
@@ -33,9 +36,8 @@ test('variação no carrinho com cor e tamanho', async ({ page }) => {
   await expect(page.locator('.cdf-action--cart .cdf-badge')).toHaveText('1');
   await page.goto('/carrinho/');
   const row = page.locator('tr.cart_item', { hasText: 'T-shirt de teste' });
-  // Com até dois atributos o WooCommerce junta-os ao nome: «T-shirt de teste - Azul marinho, XL».
   await expect(row).toContainText('Azul marinho');
-  await expect(row).toContainText('XL');
+  await expect(row).not.toContainText(/\b(S|M|L|XL)\b/);
   await expect(row).toContainText('10,00');
 });
 
