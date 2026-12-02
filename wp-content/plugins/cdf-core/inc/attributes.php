@@ -68,6 +68,33 @@ function cdf_is_backoffice_request(): bool {
 add_filter( 'woocommerce_admin_terms_metabox_datalimit', static fn() => 500 );
 
 /**
+ * Atualização única dos tamanhos já criados (02/12/2026): ficam só XXS/XXL — sai o 2XS e o 2XL das letras
+ * (se nenhum produto os usar) e o 2XL das luvas passa a XXL. Corre uma vez no primeiro pedido ao wp-admin,
+ * para que basta substituir o plugin no servidor.
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( get_option( 'cdf_sizes_rev' ) >= 2 || ! taxonomy_exists( 'pa_tamanho' ) ) {
+			return;
+		}
+		foreach ( array( '2xs', '2xl' ) as $slug ) {
+			$term = get_term_by( 'slug', $slug, 'pa_tamanho' );
+			if ( $term && 0 === (int) $term->count ) {
+				wp_delete_term( $term->term_id, 'pa_tamanho' );
+			}
+		}
+		if ( taxonomy_exists( 'pa_tamanho-luvas' ) && ! get_term_by( 'slug', 'xxl', 'pa_tamanho-luvas' ) ) {
+			$term = get_term_by( 'slug', '2xl', 'pa_tamanho-luvas' );
+			if ( $term ) {
+				wp_update_term( $term->term_id, 'pa_tamanho-luvas', array( 'name' => 'XXL', 'slug' => 'xxl' ) );
+			}
+		}
+		update_option( 'cdf_sizes_rev', 2, false );
+	}
+);
+
+/**
  * Na loja, carrinho e emails ao cliente: «Tamanho» em vez de «Tamanho: Calçado EU».
  */
 add_filter(
