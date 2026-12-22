@@ -13,3 +13,4 @@ audit/cache/
 .DS_Store
 exports/*.sql
 exports/*.tar.gz
+/.data/

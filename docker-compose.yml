@@ -20,8 +20,8 @@ x-wp-env: &wp-env
     define( 'CDF_IMPORT_DIR', '/var/www/cdf-import' );
 
 x-wp-volumes: &wp-volumes
-  - wp:/var/www/html
-  - private:/var/www/cdf-private
+  - wp_data:/var/www/html
+  - private_data:/var/www/cdf-private
   - ./wp-content/themes/casadasfardas:/var/www/html/wp-content/themes/casadasfardas
   - ./wp-content/plugins/cdf-core:/var/www/html/wp-content/plugins/cdf-core
   - ./catalog:/var/www/cdf-import/catalog:ro
@@ -37,7 +37,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD:-cdf-local}
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
-      - db:/var/lib/mysql
+      - db_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -73,8 +73,8 @@ services:
       HOME: /tmp
       WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
     volumes:
-      - wp:/var/www/html
-      - private:/var/www/cdf-private
+      - wp_data:/var/www/html
+      - private_data:/var/www/cdf-private
       - ./wp-content/themes/casadasfardas:/var/www/html/wp-content/themes/casadasfardas
       - ./wp-content/plugins/cdf-core:/var/www/html/wp-content/plugins/cdf-core
       - ./catalog:/var/www/cdf-import/catalog:ro
@@ -82,7 +82,15 @@ services:
       - ./exports:/exports
       - ./docs:/docs
 
+# Os dados (BD, WordPress, privados) ficam na pasta CDF_DATA_DIR do anfitrião (caminho
+# absoluto, definido no .env; o bin/setup.sh cria-a). Ver docs/docker-dados.md.
 volumes:
-  db:
-  wp:
-  private:
+  db_data:
+    driver: local
+    driver_opts: { type: none, o: bind, device: "${CDF_DATA_DIR:?defina CDF_DATA_DIR no .env}/db" }
+  wp_data:
+    driver: local
+    driver_opts: { type: none, o: bind, device: "${CDF_DATA_DIR:?defina CDF_DATA_DIR no .env}/wp" }
+  private_data:
+    driver: local
+    driver_opts: { type: none, o: bind, device: "${CDF_DATA_DIR:?defina CDF_DATA_DIR no .env}/private" }

@@ -14,14 +14,26 @@ if docker compose version >/dev/null 2>&1; then COMPOSE="docker compose"; else C
 DOMAIN="${CDF_DOMAIN:-casadasfardas.localhost}"
 PORT="${WP_PORT:-8092}"
 URL="http://${DOMAIN}:${PORT}"
+if [ -z "${CDF_DATA_DIR:-}" ]; then
+  CDF_DATA_DIR="$PWD/.data"
+  printf '\nCDF_DATA_DIR=%s\n' "$CDF_DATA_DIR" >> .env
+fi
+export CDF_DATA_DIR
+case "$CDF_DATA_DIR" in
+  /Volumes/ClaudeDocker/*)
+    mount | grep -q " on /Volumes/ClaudeDocker " || {
+      echo "O disco virtual /Volumes/ClaudeDocker não está montado. Ver docs/docker-dados.md." >&2; exit 1; } ;;
+esac
 
 if [ "${1:-}" = "--reset" ]; then
   read -r -p "Apagar a base de dados e os ficheiros locais desta loja? [s/N] " ok
   [ "$ok" = "s" ] || exit 1
   $COMPOSE down -v --remove-orphans
+  rm -rf "${CDF_DATA_DIR:?}/db" "${CDF_DATA_DIR:?}/wp" "${CDF_DATA_DIR:?}/private"
   rm -f .credentials.local
 fi
 
+mkdir -p "$CDF_DATA_DIR/db" "$CDF_DATA_DIR/wp" "$CDF_DATA_DIR/private"
 $COMPOSE up -d db wordpress mailpit
 echo "A aguardar o servidor web em ${URL} ..."
 for _ in $(seq 1 60); do curl -s -o /dev/null "${URL}/wp-login.php" && break; sleep 2; done
